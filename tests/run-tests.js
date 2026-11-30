@@ -86,6 +86,21 @@ function runInWorker(code, ch, extra = {}) {
   ok(r.logs && /boom/.test(r.logs[0]), 'خطأ وقت التشغيل في الملعب يظهر');
   ok(/SB_TIMEOUT_MS=\d+/.test(html) && /w\.terminate\(\)/.test(html), 'مهلة الحلقات اللانهائية موجودة');
 
+  section('حفظ التقدم وإعادة الضبط');
+  const sa = html.indexOf('window._fbSaveProgress=async'), sb = html.indexOf('// ── Firestore: load single');
+  const save = async (remote, data) => {
+    let written = null; const win = {};
+    new Function('window', 'doc', 'db', 'getDoc', 'setDoc', 'serverTimestamp', html.slice(sa, sb))(
+      win, () => ({}), {}, async () => ({ exists: () => !!remote, data: () => remote }), async (r, d) => { written = d; }, () => 0);
+    await win._fbSaveProgress('u', data); return written;
+  };
+  ok(!(await save({ xp: 900 }, { xp: 10 })), 'لا يُخفض XP في الحفظ العادي');
+  ok((await save({ xp: 900 }, { xp: 0, resetAt: 5 }))?.xp === 0, 'إعادة الضبط تُكتب في السحابة');
+  ok(!(await save({ xp: 0, resetAt: 5 }, { xp: 900, resetAt: 0 })), 'جهاز قديم لا يلغي إعادة الضبط');
+  ok((await save({ xp: 0, resetAt: 5 }, { xp: 20, resetAt: 5 }))?.xp === 20, 'التقدم بعد الضبط يُحفظ');
+  const plain = await save(null, { xp: 1, resetAt: 0 });
+  ok(plain && !('resetAt' in plain), 'لا يُضاف حقل resetAt لمن لم يعد الضبط');
+
   section('index.html');
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
   scripts.forEach((s, i) => { try { new Function(s); passes++; } catch (e) { ok(false, `script #${i} خطأ نحوي: ${e.message}`); } });
