@@ -64,7 +64,7 @@ window.addEventListener('load',function(){
   --red:#E35D7E;--orange:#FF8C00;--purple:#9C89FF;--blue:#4DA6FF;
   --text:#FFFFFF;--text2:#8FAA8D;--text3:#4A6848;
   --border:rgba(255,255,255,0.07);
-  --nav:62px;--hdr:54px;--banner:0px;
+  --nav:62px;--hdr:54px;
   --shadow:0 4px 24px rgba(0,0,0,.4);
   --cm-bg:#1e2124;--cm-text:#fff;
 }
@@ -694,7 +694,7 @@ html,body{width:100%;height:100%;background:var(--bg);color:var(--text);
 .sb-div{height:1px;background:var(--border);margin:6px 14px}
 
 /* ── TOAST ── */
-#toast{position:fixed;bottom:calc(var(--nav) + var(--banner) + 14px);left:50%;
+#toast{position:fixed;bottom:calc(var(--nav) + 14px);left:50%;
   transform:translateX(-50%) translateY(16px);
   background:rgba(19,34,45,.95);color:var(--text);
   padding:10px 20px;border-radius:12px;font-size:13px;font-weight:700;
@@ -1203,9 +1203,6 @@ button,input,textarea,select{font-family:var(--ff)}
 #toast .cn-ic{color:inherit}
 .gbtn .cn-ic,.db-btn .cn-ic,.btn-sub .cn-ic{color:inherit}
 
-/* AdMob banner sits under the WebView bottom: keep the whole app above it */
-#app{height:calc(100% - var(--banner))}
-html[data-banner] #bnav,html[data-banner] [id^="bnav-"]{height:var(--nav);padding-bottom:2px}
 /* Toast */
 #toast{background:var(--text)!important;color:var(--bg)!important;font-weight:600;border-radius:999px!important}
 </style>
@@ -1608,17 +1605,6 @@ window._fbReady=true;
     </button>
   </div>
   <div id="tab-hint" class="tbc">
-    <div id="hint-locked">
-      <div style="text-align:center;padding:32px 16px">
-        <div style="font-size:48px;margin-bottom:12px">💡</div>
-        <div style="font-size:16px;font-weight:800;color:var(--text1);margin-bottom:8px">شاهد إعلاناً قصيراً</div>
-        <div style="font-size:13px;color:var(--text2);margin-bottom:24px;line-height:1.7">شاهد إعلاناً مجانياً للحصول على التلميح</div>
-        <button class="gbtn" onclick="watchAdForHint()" id="btn-watch-ad">
-          <i class="fa-solid fa-play"></i> شاهد واحصل على التلميح
-        </button>
-      </div>
-    </div>
-    <div id="hint-unlocked" style="display:none">
       <div class="hint-box">
         <div class="hint-ttl"><i class="fa-solid fa-lightbulb"></i> تلميح</div>
         <div class="hint-txt" id="det-hint"></div>
@@ -1629,7 +1615,6 @@ window._fbReady=true;
       <button class="gbtn" onclick="switchTabById('code')">
         <i class="fa-solid fa-pencil"></i> ابدأ الحل
       </button>
-    </div>
   </div>
   <div id="tab-code" class="tbc">
     <div class="editor-wrap">
@@ -2446,9 +2431,9 @@ function setFilter(f, el){
 }
 
 function filterChallenges(){
-  const q = (document.getElementById('srch-inp')||{}).value?.toLowerCase()||'';
+  const q = (document.getElementById('srch-inp')||{}).value?.trim().toLowerCase()||'';
   let list = CHALLENGES.filter(c=>{
-    const matchQ = !q || c.title.includes(q) || c.cat.includes(q) || c.desc.includes(q);
+    const matchQ = !q || [c.title,c.cat,c.desc].some(t=>String(t||'').toLowerCase().includes(q));
     const matchF = curFilter==='all'
       || c.diff===curFilter
       || c.cat===curFilter
@@ -2938,16 +2923,16 @@ function renderResults(res, preview){
     const call=`${c.fn}(${r.a.map(_fmtArg).join(', ')})`;
     if(r.err){
       const tr = translateErrMsg(r.err);
-      html+=`<div class="ol oe">⚠ ${call}</div>
+      html+=`<div class="ol oe">⚠ ${_escHTML(call)}</div>
         <div style="font-size:12px;padding-right:14px;margin-bottom:6px;line-height:1.7">
-          <span style="color:var(--orange)">${tr.msg}</span><br>
+          <span style="color:var(--orange)">${_escHTML(tr.msg)}</span><br>
           <span style="color:var(--text2);font-size:11px">💡 ${tr.tip}</span>
         </div>`;
     } else if(r.passed){
       html+=`<div class="ol op">✓ ${_escHTML(call)} = ${_escHTML(r.rs)}</div>`;
       if(r.logs.length) html+=`<div style="font-size:11px;color:var(--text2);padding:2px 0 6px 0">📋 ${_escHTML(r.logs.join(' | '))}</div>`;
     } else if(r.isUndef){
-      html+=`<div class="ol of">✗ ${call} = <strong>undefined</strong></div>`;
+      html+=`<div class="ol of">✗ ${_escHTML(call)} = <strong>undefined</strong></div>`;
       html+=`<div style="font-size:11px;color:var(--orange);padding:2px 0 6px 14px">
         💡 هل نسيت كلمة <strong style="color:var(--gold)">return</strong>؟</div>`;
       if(r.logs.length) html+=`<div style="font-size:11px;color:var(--text2);padding:0 0 6px 14px">📋 console.log: ${_escHTML(r.logs.join(' | '))}</div>`;
@@ -2955,7 +2940,7 @@ function renderResults(res, preview){
       html+=`<div class="ol of">✗ ${_escHTML(call)}</div>`;
       html+=`<div style="font-size:11px;padding:2px 0 6px 14px">
         <span style="color:var(--red)">● ناتجك: ${_escHTML(r.rs)}</span><br>
-        <span style="color:var(--green)">✓ المطلوب: ${res.ccd||JSON.stringify(r.e)}</span></div>`;
+        <span style="color:var(--green)">✓ المطلوب: ${_escHTML(res.ccd||JSON.stringify(r.e))}</span></div>`;
     }
   }
   return html||'<div style="color:var(--text3)">لا نتائج</div>';
@@ -2991,24 +2976,24 @@ async function submitCode(){
   const total=res.results.length;
   const fails=res.results.filter(r=>!r.passed).map(r=>{
     const call=`${c.fn}(${r.a.map(_fmtArg).join(', ')})`;
-    return {call,
-      got: r.err?('خطأ: '+r.err):r.isUndef?'undefined (هل نسيت return؟)':r.rs,
-      exp: res.ccd||JSON.stringify(r.e), pass:false};
+    return {call:_escHTML(call),
+      got: _escHTML(r.err?('خطأ: '+r.err):r.isUndef?'undefined (هل نسيت return؟)':r.rs),
+      exp: _escHTML(res.ccd||JSON.stringify(r.e)), pass:false};
   });
   if(passed===total){
     const wasNew=!S.solved.includes(c.id);
     if(wasNew){ S.solved.push(c.id); addXP(c.xp); if(cnWasPerfect(c.id)) S.perfect=(S.perfect||0)+1; checkBadges(); }
     // Daily bonus
     let dailyBonus=0;
-    if(S._pendingDailyKey && !isDailyDone(S._pendingDailyKey)){
+    if(S._pendingDailyKey && S._pendingDailyId===c.id && !isDailyDone(S._pendingDailyKey)){
       dailyBonus=S._pendingDailyBonus||20;
       addXP(dailyBonus);
       markDailyDone(S._pendingDailyKey);
       delete S._pendingDailyKey;
       delete S._pendingDailyBonus;
+      delete S._pendingDailyId;
     }
     saveState();
-    if(wasNew) onChallengeCompleted();
     showResult(c, wasNew, dailyBonus);
   } else { cnMarkFail(c.id); saveState(); showFail(c,passed,total,fails); }
 }
@@ -3201,6 +3186,7 @@ function startDailyChallenge(challengeId, dateKey, bonusXP){
   // Mark that this daily opens with bonus
   S._pendingDailyKey=dateKey;
   S._pendingDailyBonus=bonusXP;
+  S._pendingDailyId=challengeId;
   openChallenge(challengeId);
 }
 
@@ -3918,167 +3904,6 @@ window.addEventListener('unhandledrejection',function(e){
   console.warn('Unhandled promise rejection:',e.reason);
   e.preventDefault();
 });
-// ══ AdMob — CodeNile ══
-const ADMOB_BANNER_ID      = 'ca-app-pub-7608701150166997/1425385970';
-const ADMOB_INTERSTITIAL_ID = 'ca-app-pub-7608701150166997/3121988322';
-const ADMOB_REWARDED_ID    = 'ca-app-pub-7608701150166997/3804137301';
-
-// Enum values (strings) — no import needed in non-module context
-const BannerAdSize     = { ADAPTIVE_BANNER:'ADAPTIVE_BANNER', BANNER:'BANNER' };
-const BannerAdPosition = { BOTTOM_CENTER:'BOTTOM_CENTER', TOP_CENTER:'TOP_CENTER' };
-
-let _admobReady=false, _interstitialLoaded=false, _challengesDone=0;
-
-function _getAdMob(){
-  // Capacitor Community AdMob v6+ registers here
-  return window.Capacitor?.Plugins?.AdMob || null;
-}
-
-function initAdMob(){
-  if(!window.Capacitor) return;
-  const AdMob = _getAdMob();
-  if(!AdMob){ console.warn('AdMob plugin not found'); return; }
-
-  // Rewarded ad reward event
-  AdMob.addListener('onRewardVideoAdReward', _onRewardEarned);
-  AdMob.addListener('onRewardedVideoAdReward', _onRewardEarned); // fallback older name
-
-  // Interstitial closed — reload
-  AdMob.addListener('interstitialAdClosed', ()=>{
-    _interstitialLoaded = false;
-    setTimeout(_loadInterstitial, 2000);
-  });
-  AdMob.addListener('onInterstitialAdClosed', ()=>{
-    _interstitialLoaded = false;
-    setTimeout(_loadInterstitial, 2000);
-  });
-
-  // Banner size → shrink the app area above it
-  AdMob.addListener('bannerAdSizeChanged', info=>{ if(info&&info.height&&_bannerState==='shown') _setBannerSpace(info.height); });
-  AdMob.addListener('bannerAdFailedToLoad', ()=>_setBannerSpace(0));
-
-  // Initialize
-  AdMob.initialize({ requestTrackingAuthorization: false, initializeForTesting: false })
-    .then(()=>{
-      _admobReady = true;
-      _loadInterstitial();
-      _syncBanner();
-    })
-    .catch(e => console.warn('AdMob init error:', e));
-}
-
-// ── Banner only on in-app screens (never on splash / login / onboarding) ──
-const NO_BANNER_SCREENS=['s-splash','s-auth','s-onboard'];
-let _bannerState='none'; // none | shown | hidden
-function _bannerAllowed(){
-  const on=[...document.querySelectorAll('#app .scr.on')].map(e=>e.id);
-  return on.length>0 && !on.some(id=>NO_BANNER_SCREENS.includes(id));
-}
-function _syncBanner(){
-  const AdMob=_getAdMob();
-  if(!_admobReady || !AdMob) return;
-  const want=_bannerAllowed();
-  if(want && _bannerState!=='shown'){
-    (_bannerState==='none' ? _showBanner(AdMob) : AdMob.resumeBanner().catch(()=>_showBanner(AdMob)));
-    _bannerState='shown'; _setBannerSpace(60); // real height arrives via bannerAdSizeChanged
-  } else if(!want && _bannerState==='shown'){
-    AdMob.hideBanner().catch(()=>{});
-    _bannerState='hidden'; _setBannerSpace(0);
-  }
-}
-(function(){
-  const watch=()=>{ const app=document.getElementById('app'); if(!app) return;
-    new MutationObserver(()=>_syncBanner()).observe(app,{subtree:true,attributes:true,attributeFilter:['class']}); };
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',watch); else watch();
-})();
-
-function _setBannerSpace(h){
-  h=Math.max(0,Math.round(h||0));
-  document.documentElement.style.setProperty('--banner',h+'px');
-  document.documentElement.toggleAttribute('data-banner',h>0);
-}
-
-function _onRewardEarned(){
-  const hl = document.getElementById('hint-locked');
-  const hu = document.getElementById('hint-unlocked');
-  if(hl) hl.style.display = 'none';
-  if(hu) hu.style.display = 'block';
-}
-
-function _showBanner(AdMob){
-  AdMob.showBanner({
-    adId:     ADMOB_BANNER_ID,
-    adSize:   BannerAdSize.ADAPTIVE_BANNER,
-    position: BannerAdPosition.BOTTOM_CENTER,
-    margin:   0,
-    isTesting: false
-  }).catch(e => console.warn('Banner error:', e));
-}
-
-function _loadInterstitial(){
-  const AdMob = _getAdMob();
-  if(!_admobReady || !AdMob) return;
-  AdMob.prepareInterstitial({ adId: ADMOB_INTERSTITIAL_ID, isTesting: false })
-    .then(()=>{ _interstitialLoaded = true; })
-    .catch(()=>{ _interstitialLoaded = false; });
-}
-
-function onChallengeCompleted(){
-  _challengesDone++;
-  if(_challengesDone % 3 !== 0) return;
-  const AdMob = _getAdMob();
-  if(!_admobReady || !_interstitialLoaded || !AdMob) return;
-  AdMob.showInterstitial().catch(()=>{});
-}
-
-async function watchAdForHint(){
-  function showHint(){
-    const hl = document.getElementById('hint-locked');
-    const hu = document.getElementById('hint-unlocked');
-    if(hl) hl.style.display = 'none';
-    if(hu) hu.style.display = 'block';
-  }
-
-  const AdMob = _getAdMob();
-  if(!_admobReady || !AdMob){ showHint(); return; }
-
-  const btn = document.getElementById('btn-watch-ad');
-  if(btn){ btn.disabled=true; btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> جاري التحميل...'; }
-
-  try{
-    // v6+ method names: prepareRewardAd / showRewardAd
-    // v5 and below: prepareRewardVideoAd / showRewardVideoAd
-    if(typeof AdMob.prepareRewardAd === 'function'){
-      await AdMob.prepareRewardAd({ adId: ADMOB_REWARDED_ID, isTesting: false });
-      await AdMob.showRewardAd();
-    } else {
-      await AdMob.prepareRewardVideoAd({ adId: ADMOB_REWARDED_ID, isTesting: false });
-      await AdMob.showRewardVideoAd();
-    }
-  } catch(e){
-    console.warn('Rewarded ad error:', e);
-    showHint(); // show hint on error so user isn't stuck
-  }
-
-  if(btn){ btn.disabled=false; btn.innerHTML='<i class="fa-solid fa-play"></i> شاهد واحصل على التلميح'; }
-}
-
-// Reset hint state on each challenge open
-const _origOpen = openChallenge;
-openChallenge = function(id){
-  const hl = document.getElementById('hint-locked');
-  const hu = document.getElementById('hint-unlocked');
-  if(hl) hl.style.display = 'block';
-  if(hu) hu.style.display = 'none';
-  try{ _origOpen(id); } catch(e){ console.error('openChallenge:', e); }
-};
-
-// Init — try both deviceready (Cordova) and Capacitor ready
-document.addEventListener('deviceready', ()=> initAdMob(), { once: true });
-if(window.Capacitor){
-  // Capacitor fires no deviceready, init after DOM settles
-  setTimeout(()=>{ if(!_admobReady) initAdMob(); }, 1000);
-}
 </script>
 <script>
 // ══════════════════════════════════════════════════════════════

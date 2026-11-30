@@ -1,7 +1,9 @@
-name: 📱 Build Signed AAB
+name: 📱 Build Android
 
 on:
   push:
+    branches: [ main, master ]
+  pull_request:
     branches: [ main, master ]
   workflow_dispatch:
 
@@ -10,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    name: Build Release AAB (Signed)
+    name: Test & Build
     runs-on: ubuntu-latest
     timeout-minutes: 40
 
@@ -25,31 +27,6 @@ jobs:
 
       - name: 🧪 Unit tests (challenges + sandbox + HTML)
         run: node tests/run-tests.js
-
-      - name: Upgrade to Capacitor 8
-        run: |
-          cat > package.json << 'PKGJSON'
-          {
-            "name": "codenile",
-            "version": "1.3.0",
-            "description": "تعلم JavaScript من الصفر حتى الاحتراف",
-            "scripts": {
-              "build": "mkdir -p www && cp index.html challenges.js www/",
-              "sync": "npm run build && npx cap sync android"
-            },
-            "dependencies": {
-              "@capacitor/android": "^8.0.0",
-              "@capacitor/core": "^8.0.0",
-              "@capacitor-community/admob": "^8.0.0",
-              "@capacitor/filesystem": "^8.0.0",
-              "@capacitor/share": "^8.0.0"
-            },
-            "devDependencies": {
-              "@capacitor/cli": "^8.0.0"
-            }
-          }
-          PKGJSON
-          echo "✅ package.json → Capacitor 8"
 
       - name: Install dependencies
         run: |
@@ -72,7 +49,7 @@ jobs:
           VENDORED=1 SHOTS=e2e-screens node tests/e2e.mjs www
 
       - name: Publish E2E screenshots to branch e2e-shots
-        if: always()
+        if: always() && github.event_name != 'pull_request'
         run: |
           [ -d e2e-screens ] || exit 0
           cd e2e-screens
@@ -107,7 +84,7 @@ jobs:
         run: |
           GRADLE="android/app/build.gradle"
           VC=$((100 + ${{ github.run_number }}))
-          VN="1.3.${{ github.run_number }}"
+          VN="1.4.${{ github.run_number }}"
           sed -i "s/versionCode [0-9]*/versionCode $VC/g" "$GRADLE"
           sed -i "s/versionCode = [0-9]*/versionCode = $VC/g" "$GRADLE"
           sed -i "s/versionName \"[^\"]*\"/versionName \"$VN\"/g" "$GRADLE"
@@ -122,13 +99,6 @@ jobs:
         run: |
           sed -i 's|gradle-[0-9.]*-all.zip|gradle-8.11.1-all.zip|g' android/gradle/wrapper/gradle-wrapper.properties
           grep "distributionUrl" android/gradle/wrapper/gradle-wrapper.properties
-
-      - name: Add AdMob to AndroidManifest
-        run: |
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          sed -i 's|</application>|    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-7608701150166997~8374315008"/>\n        <meta-data android:name="com.google.android.gms.ads.DELAY_APP_MEASUREMENT_INIT" android:value="true"/>\n    </application>|' "$MANIFEST"
-          sed -i 's|</manifest>|    <uses-permission android:name="com.google.android.gms.permission.AD_ID"/>\n</manifest>|' "$MANIFEST"
-          grep -i "gms.ads\|AD_ID" "$MANIFEST"
 
       - name: Copy app icons
         run: |
@@ -168,7 +138,23 @@ jobs:
           distribution: temurin
           cache: gradle
 
+      # طلبات الدمج: بناء تجريبي بدون مفاتيح التوقيع
+      - name: Build Debug APK (pull request)
+        if: github.event_name == 'pull_request'
+        run: |
+          chmod +x android/gradlew
+          cd android && ./gradlew assembleDebug --no-daemon -Dorg.gradle.jvmargs="-Xmx2g"
+
+      - name: 🚫 Verify no ads in merged manifest
+        if: github.event_name == 'pull_request'
+        run: |
+          MERGED=$(find android/app/build/intermediates -path '*merged_manifest*' -name AndroidManifest.xml | head -1)
+          test -n "$MERGED"
+          if grep -iE 'gms\.ads|AD_ID|ADSERVICES' "$MERGED"; then echo "::error::ads entries found in manifest"; exit 1; fi
+          echo "✅ no ads entries"
+
       - name: Decode Keystore
+        if: github.event_name != 'pull_request'
         run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > $GITHUB_WORKSPACE/android/app/codenile.jks
 
@@ -176,6 +162,7 @@ jobs:
         run: chmod +x android/gradlew
 
       - name: Build Signed Release AAB
+        if: github.event_name != 'pull_request'
         env:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
@@ -190,6 +177,7 @@ jobs:
             --no-daemon -Dorg.gradle.jvmargs="-Xmx2g"
 
       - name: Build Signed Release APK
+        if: github.event_name != 'pull_request'
         env:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
@@ -204,6 +192,7 @@ jobs:
             --no-daemon -Dorg.gradle.jvmargs="-Xmx2g"
 
       - name: Upload AAB
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: CodeNile-AAB-v${{ github.run_number }}
@@ -211,6 +200,7 @@ jobs:
           retention-days: 30
 
       - name: Upload APK
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: CodeNile-APK-v${{ github.run_number }}
