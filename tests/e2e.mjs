@@ -175,6 +175,33 @@ try {
   ok(await page.evaluate(() => !document.getElementById('xss') && document.getElementById('fail-tests-box').innerText.includes('<b id=xss>')), 'ناتج المستخدم يظهر كنص');
   await page.evaluate(() => go('home'));
 
+  // ── إعادة ضبط التقدم لا يرجع بعدها التقدم القديم ──
+  const rs = await page.evaluate(async () => {
+    const keep = { load: window._fbLoadUser, save: window._fbSaveProgress, state: JSON.stringify(S) };
+    const sent = []; window._fbSaveProgress = async (u, d) => sent.push(d);
+    const user = { uid: 'u1', email: 'a@b.com', displayName: 'علوش' };
+    const old = { xp: 900, solvedIds: [5, 7], weekKey: S.week.key, weekXp: 100, league: 2 };
+    S.uid = 'u1'; S.xp = 900; S.solved = [5, 7];
+    resetProgress(); document.getElementById('_cmc').click();
+    const out = { sent: sent.at(-1).xp === 0 && sent.at(-1).resetAt > 0 };
+    // السحابة ما زالت قديمة (أُعيد الضبط بدون إنترنت)
+    window._fbLoadUser = async () => old; await onAuthSuccess(user);
+    out.stale = S.xp === 0 && S.solved.length === 0 && S.league === 0;
+    // جهاز آخر قديم يسجل الدخول بعد إعادة الضبط
+    const at = S.resetAt; S = cnFreshState({ xp: 900, solved: [5, 7], username: 'علوش' }); cnRollPeriods();
+    window._fbLoadUser = async () => ({ xp: 0, solvedIds: [], resetAt: at }); await onAuthSuccess(user);
+    out.other = S.xp === 0 && S.solved.length === 0 && S.resetAt === at;
+    // المزامنة العادية بعد إعادة الضبط تعمل
+    window._fbLoadUser = async () => ({ xp: 50, solvedIds: [9], resetAt: at }); await onAuthSuccess(user);
+    out.sync = S.xp === 50 && S.solved.includes(9);
+    window._fbLoadUser = keep.load; window._fbSaveProgress = keep.save; S = JSON.parse(keep.state); go('home');
+    return out;
+  });
+  ok(rs.sent, 'إعادة الضبط ترسل صفراً مع وقت الضبط');
+  ok(rs.stale, 'التقدم القديم في السحابة لا يعود');
+  ok(rs.other, 'الجهاز الآخر يمسح تقدمه القديم');
+  ok(rs.sync, 'المزامنة العادية بعد الضبط تعمل');
+
   // ── عرض بدون تمرير أفقي ──
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'لا يوجد تمرير أفقي على شاشة الهاتف');
 } catch (e) {

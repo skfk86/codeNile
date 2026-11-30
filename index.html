@@ -1264,7 +1264,10 @@ window._fbSaveProgress=async(uid,data)=>{
     const ref=doc(db,'users',uid);
     const snap=await getDoc(ref);
     const remote=snap.exists()?snap.data():{};
-    if((remote.xp||0) > (data.xp||0)) return;
+    // resetAt: وقت آخر "إعادة ضبط". الأحدث يغلب، وعند التساوي لا نخفض XP
+    const rr=remote.resetAt||0, lr=data.resetAt||0;
+    if(rr>lr) return;
+    if(rr===lr && (remote.xp||0) > (data.xp||0)) return;
     await setDoc(ref,{
       name:      data.name,
       xp:        data.xp,
@@ -1276,6 +1279,7 @@ window._fbSaveProgress=async(uid,data)=>{
       monthKey:  data.monthKey||null,
       monthXp:   data.monthXp||0,
       league:    data.league||0,
+      ...(lr?{resetAt:lr}:{}),
       updatedAt: serverTimestamp()
     },{merge:true});
   }catch(e){console.warn('save err',e);}
@@ -2177,7 +2181,8 @@ function saveState(){
       level:     getLv(S.xp),
       weekKey:   S.week&&S.week.key, weekXp:  S.week&&S.week.xp,
       monthKey:  S.month&&S.month.key, monthXp: S.month&&S.month.xp,
-      league:    S.league||0
+      league:    S.league||0,
+      resetAt:   S.resetAt||0
     });
   }
 }
@@ -3541,6 +3546,11 @@ function editProfile(){
   });
 }
 
+function cnFreshState(extra){
+  return Object.assign({xp:0,solved:[],bookmarks:[],streak:1,bestStreak:1,perfect:0,
+    dailyDone:[],lastDay:null,badges:[]},extra);
+}
+
 function resetProgress(){
   showModal({
     title:'⚠️ إعادة ضبط التقدم',
@@ -3548,9 +3558,9 @@ function resetProgress(){
     confirmTxt:'إعادة الضبط 🗑️',
     confirmCls:'gbtn',
     onConfirm:()=>{
-      S={xp:0,solved:[],bookmarks:[],streak:1,bestStreak:1,perfect:0,firstVisit:false,
-        dailyDone:[],lastDay:null,badges:[],darkMode:S.darkMode,username:S.username,
-        uid:S.uid,email:S.email};
+      S=cnFreshState({firstVisit:false,darkMode:S.darkMode,username:S.username,
+        uid:S.uid,email:S.email,resetAt:Date.now()});
+      cnRollPeriods();
       saveState();
       renderProfile();
       toast('🔄 تم إعادة ضبط التقدم');
@@ -3638,7 +3648,15 @@ async function onAuthSuccess(user){
   if(window._fbLoadUser){
     try{
       const remote=await window._fbLoadUser(user.uid);
-      if(remote){
+      // أُعيد الضبط من جهاز آخر → امسح التقدم المحلي القديم
+      if(remote && (remote.resetAt||0) > (S.resetAt||0)){
+        S=cnFreshState({firstVisit:false,darkMode:S.darkMode,username:S.username,
+          uid:S.uid,email:S.email,resetAt:remote.resetAt});
+      }
+      // إعادة ضبط محلية لم تصل للسحابة بعد → لا تسترجع التقدم القديم
+      if(remote && (S.resetAt||0) > (remote.resetAt||0)){
+        S.username=remote.name||S.username;
+      } else if(remote){
         // Take higher XP
         if((remote.xp||0) > (S.xp||0)) S.xp=remote.xp;
         cnRollPeriods();
