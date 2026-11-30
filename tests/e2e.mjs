@@ -140,29 +140,40 @@ try {
     ok(await page.evaluate(() => document.querySelectorAll('.cn-ic').length > 5), 'الأيقونات ظاهرة في الواجهة');
   }
 
-  // ── البانر مخفي في شاشة الدخول وظاهر داخل التطبيق ──
-  await page.evaluate(() => {
-    window.__ad = [];
-    const P = n => (...a) => { window.__ad.push(n); return Promise.resolve(); };
-    window.Capacitor = Object.assign(window.Capacitor || {}, { Plugins: { AdMob: { showBanner: P('show'), hideBanner: P('hide'), resumeBanner: P('resume') } } });
-    _admobReady = true; _bannerState = 'none';
-    document.querySelectorAll('.scr').forEach(s => s.classList.remove('on')); document.getElementById('s-auth').classList.add('on');
-  });
-  await page.waitForTimeout(150);
-  ok(await page.evaluate(() => !window.__ad.includes('show') && getComputedStyle(document.documentElement).getPropertyValue('--banner').trim() === '0px'), 'لا بانر في شاشة تسجيل الدخول');
-  await page.evaluate(() => go('home')); await page.waitForTimeout(150);
-  ok(await page.evaluate(() => window.__ad.includes('show')), 'البانر يظهر بعد الدخول للتطبيق');
-  await page.evaluate(() => { document.querySelectorAll('.scr').forEach(s => s.classList.remove('on')); document.getElementById('s-auth').classList.add('on'); });
-  await page.waitForTimeout(150);
-  ok(await page.evaluate(() => window.__ad.at(-1) === 'hide'), 'البانر يختفي عند الرجوع لتسجيل الدخول (تسجيل خروج)');
-  await page.evaluate(() => { _admobReady = false; _setBannerSpace(0); go('home'); });
+  // ── التلميح متاح مباشرة بدون إعلانات ──
+  await page.evaluate(() => { openChallenge(5); switchTab('hint', document.querySelectorAll('.tabi')[1]); });
+  await page.waitForTimeout(300); await shot('09-hint');
+  ok(await page.isVisible('#tab-hint .hint-box') && (await page.innerText('#det-hint')).trim().length > 0, 'التلميح يظهر مباشرة');
 
-  // ── البانر لا يغطي شريط التنقل ──
-  await page.evaluate(() => { go('home'); _setBannerSpace(60); }); await page.waitForTimeout(200);
-  const navBottom = await page.evaluate(() => document.querySelector('.scr.on [id^="bnav-"]').getBoundingClientRect().bottom);
-  ok(navBottom <= 820 - 60 + 1, 'شريط التنقل فوق إعلان البانر (' + Math.round(navBottom) + 'px)');
-  await shot('09-with-banner');
-  await page.evaluate(() => _setBannerSpace(0));
+  // ── مكافأة تحدي اليوم لا تُمنح لتحدٍّ آخر ──
+  const other = await page.evaluate(() => {
+    const key = getTodayKey(), daily = getDailyChallenge(key);
+    S.dailyDone = []; const id = [5, 45].find(i => i !== daily.id);
+    S.solved = S.solved.filter(i => i !== id); startDailyChallenge(daily.id, key, 20); openChallenge(id); return id;
+  });
+  await page.waitForTimeout(400);
+  const before = await page.evaluate(() => S.xp);
+  await page.evaluate(code => setCode(code), SOL[other]);
+  await page.evaluate(() => submitCode()); await page.waitForTimeout(2000);
+  ok(await page.evaluate(([b, id]) => !isDailyDone(getTodayKey()) && S.xp - b === CHALLENGES.find(c => c.id === id).xp, [before, other]), 'لا مكافأة يومية لتحدٍّ غير تحدي اليوم');
+  const dailyId = await page.evaluate(() => { const k = getTodayKey(), d = getDailyChallenge(k); startDailyChallenge(d.id, k, 20); return d.id; });
+  await page.waitForTimeout(400);
+  await page.evaluate(code => setCode(code), SOL[dailyId]);
+  await page.evaluate(() => submitCode()); await page.waitForTimeout(2000);
+  ok(await page.evaluate(() => isDailyDone(getTodayKey())), 'تحدي اليوم يُحتسب عند حله');
+
+  // ── البحث لا يتأثر بحالة الأحرف ──
+  const found = await page.evaluate(() => { go('challenges'); const i = document.getElementById('srch-inp');
+    const c = CHALLENGES.find(c => /[A-Z]{2}/.test(c.title)); i.value = c.title; filterChallenges();
+    const hit = document.getElementById('ch-list').innerText.includes(c.title); i.value = ''; filterChallenges(); return hit; });
+  ok(found, 'البحث يجد العناوين ذات الأحرف الإنجليزية الكبيرة');
+
+  // ── مخرجات الاختبارات تعرض وسوم HTML كنص ──
+  await page.evaluate(() => openChallenge(5)); await page.waitForTimeout(300);
+  await page.evaluate(() => { const fn = curChallenge.fn; setCode(`function ${fn}(){ return "<b id=xss>x</b>"; }`); submitCode(); });
+  await page.waitForTimeout(1500);
+  ok(await page.evaluate(() => !document.getElementById('xss') && document.getElementById('fail-tests-box').innerText.includes('<b id=xss>')), 'ناتج المستخدم يظهر كنص');
+  await page.evaluate(() => go('home'));
 
   // ── عرض بدون تمرير أفقي ──
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'لا يوجد تمرير أفقي على شاشة الهاتف');

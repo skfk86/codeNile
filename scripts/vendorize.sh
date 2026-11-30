@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # يحمّل كل مكتبات CDN داخل www/vendor ويعيد كتابة الروابط
-# حتى يعمل التطبيق بدون إنترنت (عدا Firebase sync والإعلانات).
+# حتى يعمل التطبيق بدون إنترنت (عدا Firebase sync).
 set -euo pipefail
 WWW="${1:-www}"
 V="$WWW/vendor"

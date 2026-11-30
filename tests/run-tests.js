@@ -95,6 +95,9 @@ function runInWorker(code, ch, extra = {}) {
     try { cp.execFileSync(process.execPath, ['--check', f], { stdio: 'pipe' }); passes++; }
     catch (e) { ok(false, 'Firebase module script: ' + e.stderr); }
   }
+  const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/build.yml'), 'utf8').replace(/^.*(no ads|gms\\\.ads|ads entries).*$/gm, '');
+  const pkg = fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8');
+  ok(!/admob|ca-app-pub|watchAdForHint/i.test(html + wf + pkg), 'لا أثر لنظام الإعلانات');
   ok(/<script src="challenges\.js"><\/script>/.test(html), 'index.html يحمّل challenges.js');
   const badCalc = (html.match(/calc\([^;"]*\)/g) || []).filter(x => /[\w)][+][\w(-]/.test(x));
   ok(badCalc.length === 0, 'كل calc() صالحة ' + badCalc.join(' '));
