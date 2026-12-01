@@ -3,7 +3,7 @@
   "version": "1.5.0",
   "description": "تعلم JavaScript من الصفر حتى الاحتراف",
   "scripts": {
-    "build": "mkdir -p www && cp index.html challenges.js pro-content.js pro.js pro.css www/",
+    "build": "mkdir -p www && cp index.html challenges.js pro-content.js pro-packs.js pro.js pro-ai.js pro.css www/",
     "sync":  "npm run build && npx cap sync android",
     "open":  "npx cap open android"
   },

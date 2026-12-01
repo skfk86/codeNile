@@ -73,7 +73,7 @@ function runInWorker(code, ch, extra = {}) {
   }
 
   section('تحديات برو');
-  const P = new Function(fs.readFileSync(path.join(ROOT, 'pro-content.js'), 'utf8') + ';return {PRO_CHALLENGES,BASE_SOLUTIONS};')();
+  const P = new Function(fs.readFileSync(path.join(ROOT, 'pro-content.js'), 'utf8') + ';return {PRO_TOPICS,PRO_CHALLENGES,BASE_SOLUTIONS};')();
   ok(new Set([...ids, ...P.PRO_CHALLENGES.map(c => c.id)]).size === ids.length + P.PRO_CHALLENGES.length, 'IDs برو لا تتعارض');
   const baseFns = new Set(real.map(c => c.fn));
   ok(new Set(P.PRO_CHALLENGES.map(c => c.fn)).size === P.PRO_CHALLENGES.length, 'أسماء دوال برو غير مكررة');
@@ -85,6 +85,35 @@ function runInWorker(code, ch, extra = {}) {
     ok(!(st.results && st.results.every(x => x.passed)), `برو #${c.id} الكود المبدئي لا ينجح`);
   }
   for (const c of real) ok(P.BASE_SOLUTIONS[c.id] === SOL[c.id], `#${c.id} حله النموذجي مطابق للمختبَر`);
+
+  section('مسار المقابلة ودفعات المحتوى');
+  const topicKeys = P.PRO_TOPICS.map(t => t.k);
+  ok(P.PRO_CHALLENGES.length >= 50, 'خمسون تحدياً على الأقل');
+  ok(new Set(topicKeys).size === topicKeys.length && P.PRO_TOPICS.every(t => t.name && t.lesson.length > 60), 'لكل موضوع اسم ودرس');
+  ok(P.PRO_CHALLENGES.every(c => topicKeys.includes(c.topic)) && topicKeys.every(k => P.PRO_CHALLENGES.filter(c => c.topic === k).length >= 3), 'كل تحدٍّ في موضوع، ولكل موضوع 3 تحديات على الأقل');
+  const Packs = require(path.join(ROOT, 'pro-packs.js'));
+  const proBase = [...real, ...P.PRO_CHALLENGES];
+  const good = { id: 2001, topic: 'arrays', title: 'مجموع مضاعف', diff: 'متوسط', fn: 'doubleSum', params: ['nums'], desc: 'أعد <code>ضعف</code> المجموع',
+    hint: 'اجمع', explain: ['اجمع', 'اضرب'], tests: [{ a: [[1, 2]], e: 6 }, { a: [[]], e: 0 }], sol: 'function doubleSum(nums) { return 2 * nums.reduce((s, n) => s + n, 0); }' };
+  const val = (...cs) => Packs.validate({ version: 1, packs: [{ name: 'تجربة', challenges: cs }] }, topicKeys, proBase);
+  const g = val(good).list[0];
+  ok(g && g.pro && g.xp === 0 && g.desc.includes('<code>ضعف</code>') && g.code.includes('function doubleSum(nums)') && g.exs.length === 1, 'دفعة سليمة تُقبل');
+  const gr = await runInWorker(good.sol, g);
+  ok(gr.results && gr.results.every(x => x.passed), 'تحدي الدفعة يعمل في الـ sandbox');
+  const evil = val(Object.assign({}, good, { desc: '<img src=x onerror=alert(1)>', hint: '<code onclick="x()">a</code>', tests: [{ a: ['<script>'], e: 1 }, { a: [1], e: 1 }], customCheck: 'x', code: 'evil()' })).list[0];
+  ok(evil && !/<img|<code onclick|<script/.test(evil.desc + evil.hint + evil.exs[0].i) && !evil.customCheck && !evil.code.includes('evil'), 'الوسوم الخطرة تُهرَّب والحقول الزائدة تُحذف');
+  const bad = [{ fn: 'a(){};alert(1);function b' }, { fn: 'return' }, { params: ['a){}'] }, { title: '<b>x</b>' }, { diff: 'x' }, { topic: 'nope' }, { id: 1001 }, { id: 5 }, { fn: 'twoSum' },
+    { tests: [{ a: ['__FN__:alert(1)'], e: 1 }, { a: [1], e: 1 }] }, { tests: [{ a: [[{ f: '__FN__:x' }]], e: 1 }, { a: [1], e: 1 }] }, { explain: 'x' }];
+  bad.forEach((b, i) => ok(val(Object.assign({}, good, b)).list.length === 0, 'تحدٍّ مخالف يُرفض #' + i + ' ' + JSON.stringify(b).slice(0, 60)));
+  ok(val(good, good).list.length === 1, 'المعرّف المكرر لا يُقبل مرتين');
+  ok(!Packs.validate({ packs: 1 }, topicKeys, proBase).ok, 'ملف تالف يُرفض');
+  // الملف المنشور فعلاً يجب أن يمر كاملاً، وحلوله تنجح (يحمي المشتركين من دفعة معطوبة)
+  const live = Packs.validate(JSON.parse(fs.readFileSync(path.join(ROOT, 'pro-packs/packs.json'), 'utf8')), topicKeys, proBase);
+  ok(live.ok && live.errors.length === 0, 'pro-packs/packs.json صالح ' + live.errors.join(' | '));
+  for (const c of live.list) {
+    const r = await runInWorker(c.sol, c);
+    ok(r.results && r.results.every(x => x.passed), `دفعة #${c.id} الحل ينجح`);
+  }
 
   section('الـ Sandbox');
   const c1 = real[0];

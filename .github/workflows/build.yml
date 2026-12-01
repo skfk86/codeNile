@@ -36,10 +36,10 @@ jobs:
       - name: Build web assets
         run: |
           mkdir -p www
-          cp index.html challenges.js pro-content.js pro.js pro.css www/
+          cp index.html challenges.js pro-content.js pro-packs.js pro.js pro-ai.js pro.css www/
           cp privacy-policy.html www/ 2>/dev/null || true
           cp delete-data.html    www/ 2>/dev/null || true
-          for f in challenges.js pro-content.js pro.js; do node --check $f; done
+          for f in challenges.js pro-content.js pro-packs.js pro.js pro-ai.js; do node --check $f; done
           bash scripts/vendorize.sh www
 
       - name: 🌐 E2E tests (offline Chromium on vendored www)

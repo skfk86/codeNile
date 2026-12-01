@@ -51,8 +51,8 @@ function find(id){return PRO_CHALLENGES.find(function(c){return c.id===id})}
 function lookup(id){return CHALLENGES.find(function(c){return c.id===id})||find(id)}
 function canOpen(c){return !c.pro||c.id===FREE_SAMPLE||active()}
 function isSolved(c){return c.pro?prog().solved.indexOf(c.id)>=0:S.solved.indexOf(c.id)>=0}
-function session(){var s=prog().session;return s&&active()?s:null}
-function onFail(id){var p=prog();p.fails[id]=(p.fails[id]||0)+1;setProg(p)}
+function session(){var s=prog().session;if(!s||!active())return null;s.ids=s.ids.filter(lookup);return s.ids.length?s:null}
+function onFail(id){var p=prog(),c=lookup(id);if(c&&isSolved(c))return;p.fails[id]=(p.fails[id]||0)+1;setProg(p)}
 function onSolve(c){
   var p=prog(),s=p.session,changed=false;
   if(c.pro&&p.solved.indexOf(c.id)<0){p.solved.push(c.id);changed=true}
@@ -86,7 +86,7 @@ function showSolution(){
 }
 function onOpen(c){
   var bm=el('bm-btn');if(bm)bm.style.visibility=c.pro?'hidden':'';
-  paintSolution(c);paintTimer();
+  paintSolution(c);paintTimer();CNAI.paintButton(c);
 }
 function hintBlocked(){
   var s=session();if(!s||!curChallenge||s.ids.indexOf(curChallenge.id)<0)return false;
@@ -119,7 +119,7 @@ function startInterview(){
   if(!active())return paywall('interview');
   var p=prog();if(p.session)return;
   p.session={ids:pick(),done:[],start:Date.now(),end:Date.now()+INTERVIEW_MS};setProg(p);
-  render();paintTimer();toast('🎤 بدأت المقابلة. بالتوفيق!');
+  CNAI.close();render();paintTimer();toast('🎤 بدأت المقابلة. بالتوفيق!');
 }
 function finishInterview(timeUp){
   var p=prog(),s=p.session;stopTick();if(!s)return;
@@ -136,17 +136,85 @@ function next(){
   if(nx)openChallenge(nx.id);else go('pro');
 }
 
+/* ---------- تقرير نقاط الضعف ---------- */
+// لكل تحدٍّ جرّبته: من أول مرة = 1، وكل محاولة فاشلة تنقص 0.2 (بحد أدنى 0.4)، وغير المحلول = 0
+function analyze(){
+  var p=prog();
+  return PRO_TOPICS.map(function(t){
+    var list=PRO_CHALLENGES.filter(function(c){return c.topic===t.k}),tried=0,solved=0,sum=0;
+    list.forEach(function(c){
+      var ok=p.solved.indexOf(c.id)>=0,f=p.fails[c.id]||0;
+      if(ok){tried++;solved++;sum+=Math.max(0.4,1-f*0.2)}else if(f)tried++;
+    });
+    var score=tried?sum/tried:null;
+    return {k:t.k,name:t.name,total:list.length,solved:solved,tried:tried,score:score,
+      level:score===null?'none':score<0.4?'weak':score<0.7?'mid':'strong'};
+  });
+}
+// التالي: أضعف موضوع (دون القوي) فيه تحديات باقية، وإلا أول موضوع لم تبدأه، وإلا أي تحدٍّ باقٍ
+function recommend(rows){
+  rows=rows||analyze();
+  var p=prog(),open=rows.filter(function(r){return r.solved<r.total});
+  var r=open.filter(function(r){return r.level==='weak'||r.level==='mid'}).sort(function(a,b){return a.score-b.score})[0],why='weak';
+  if(!r){r=open.find(function(r){return r.level==='none'});why='new'}
+  if(!r){r=open[0];why='more'}
+  if(!r)return null;
+  var left=PRO_CHALLENGES.filter(function(c){return c.topic===r.k&&p.solved.indexOf(c.id)<0});
+  var c=left.find(function(c){return p.fails[c.id]})||left[0];
+  return {challenge:c,topic:r,why:why};
+}
+// تحديات أساسية تعثرت فيها ولم تحلها بعد
+function stuckBase(){
+  return (S.failedIds||[]).filter(function(i){return S.solved.indexOf(i)<0}).map(function(i){return CHALLENGES.find(function(c){return c.id===i})}).filter(Boolean).slice(-5).reverse();
+}
+var TAG={weak:'يحتاج تدريباً',mid:'متوسط',strong:'جيد',none:'لم تبدأ'};
+function reportHTML(rows,rec){
+  var tried=rows.filter(function(r){return r.tried}),h='<div class="pro-h"><i class="fa-solid fa-chart-simple"></i> تقرير نقاط الضعف</div>';
+  if(!active())return h+'<button class="pro-lock" onclick="CNPro.paywall(\'report\')"><i class="fa-solid fa-lock"></i> اعرف أين تتعثر وماذا تحل بعدها <span class="pro-pill">برو</span></button>';
+  if(!tried.length)h+='<div class="pro-note">حل أو جرّب بعض تحديات المقابلات، وسيظهر هنا مستواك في كل موضوع.</div>';
+  else h+=tried.slice().sort(function(a,b){return a.score-b.score}).map(function(r){
+    return '<div class="rp-row rp-'+r.level+'"><span>'+esc(r.name)+' <small>· حللت '+r.solved+' من '+r.tried+' جرّبتها'+(r.tried<2?' (حكم مبدئي)':'')+'</small></span><span class="rp-tag">'+TAG[r.level]+'</span><div class="rp-bar"><i style="width:'+Math.max(4,Math.round(r.score*100))+'%"></i></div></div>'}).join('');
+  if(rec)h+='<button class="rp-next" onclick="openChallenge('+rec.challenge.id+')"><b>التالي لك: '+esc(rec.challenge.title)+'</b><br><small>'+
+    (rec.why==='weak'?'لتقوية: ':rec.why==='new'?'موضوع لم تبدأه: ':'أكمل: ')+esc(rec.topic.name)+'</small></button>';
+  var base=stuckBase();
+  if(base.length)h+='<div class="pro-note">تحديات أساسية تعثرت فيها ولم تحلها بعد:</div>'+base.map(function(c){
+    return '<div class="pro-row"><span>'+esc(c.title)+'</span><button class="pro-pill" style="border:0;cursor:pointer" onclick="openChallenge('+c.id+')">حاول مجدداً</button></div>'}).join('');
+  return h;
+}
+
+/* ---------- مسار جاهز المقابلة ---------- */
+var opened={};   // نحفظ ما فتحه المستخدم بنفسه فقط (حدث toggle ينطلق أيضاً للفتح التلقائي)
+function toggled(k,v){opened[k]=v}
+function trackHTML(rows,rec){
+  var p=prog(),on=active(),done=rows.reduce(function(n,r){return n+r.solved},0);
+  var h='<div class="pro-h"><i class="fa-solid fa-route"></i> مسار جاهز المقابلة ('+done+' من '+PRO_CHALLENGES.length+')</div>'+
+    '<div class="pro-note">'+PRO_TOPICS.length+' مواضيع بالترتيب، وقبل كل مجموعة درس قصير.</div>';
+  var focus=on&&rec?rec.topic.k:PRO_TOPICS[0].k;
+  return h+PRO_TOPICS.map(function(t,i){
+    var r=rows[i],list=PRO_CHALLENGES.filter(function(c){return c.topic===t.k});
+    if(!list.length)return '';
+    var isOpen=opened[t.k]!==undefined?opened[t.k]:t.k===focus;
+    // درس الموضوع الأول مع العينة المجانية
+    var lesson=on||i===0?'<div class="pro-note"><i class="fa-solid fa-book-open"></i> '+esc(t.lesson)+'</div>'
+      :'<button class="pro-lock" onclick="CNPro.paywall(\'track\')"><i class="fa-solid fa-lock"></i> درس الموضوع <span class="pro-pill">برو</span></button><div style="height:8px"></div>';
+    return '<details class="pro-topic"'+(isOpen?' open':'')+'><summary onclick="CNPro._toggled(\''+t.k+'\',!this.parentNode.open)"><i class="fa-solid fa-chevron-left"></i><span>'+(i+1)+'. '+esc(t.name)+'</span><small>'+r.solved+' من '+r.total+'</small></summary><div class="pro-topic-body">'+
+      lesson+list.map(function(c){return item(c,!canOpen(c))}).join('')+'</div></details>';
+  }).join('');
+}
+
 /* ---------- شاشة برو ---------- */
 function item(c,locked){
   var ok=prog().solved.indexOf(c.id)>=0;
-  return '<button class="pro-item" onclick="openChallenge('+c.id+')"><i class="fa-solid '+(ok?'fa-circle-check':locked?'fa-lock':'fa-briefcase')+'" style="color:'+(ok?'var(--green)':'var(--gold)')+'"></i><span><b>'+esc(c.title)+'</b><small>'+esc(c.diff)+(c.id===FREE_SAMPLE&&!active()?' · جرّبه مجاناً':'')+'</small></span><i class="fa-solid fa-chevron-left"></i></button>';
+  return '<button class="pro-item" onclick="openChallenge('+c.id+')"><i class="fa-solid '+(ok?'fa-circle-check':locked?'fa-lock':'fa-briefcase')+'" style="color:'+(ok?'var(--green)':'var(--gold)')+'"></i><span><b>'+esc(c.title)+'</b><small>'+esc(c.diff)+(c.id===FREE_SAMPLE&&!active()?' · جرّبه مجاناً':'')+(c._pack?' · '+esc(c._pack):'')+'</small></span><i class="fa-solid fa-chevron-left"></i></button>';
 }
 function render(){
   var box=el('pro-body');if(!box)return;
   var on=active(),p=prog(),s=session();
   if(s&&Date.now()>=s.end)return finishInterview(true);
   if(s&&!tick)tick=setInterval(paintTimer,1000);
-  var h=on?'<div class="pro-card on"><b><i class="fa-solid fa-crown"></i> أنت مشترك في كود نايل برو</b><small>حللت '+p.solved.length+' من '+PRO_CHALLENGES.length+' تحدي مقابلات</small><button class="btn-ol" onclick="CNPro.manage()">إدارة الاشتراك</button></div>'
+  var rows=analyze(),rec=recommend(rows);
+  var solvedCount=PRO_CHALLENGES.filter(function(c){return p.solved.indexOf(c.id)>=0}).length;
+  var h=on?'<div class="pro-card on"><b><i class="fa-solid fa-crown"></i> أنت مشترك في كود نايل برو</b><small>حللت '+solvedCount+' من '+PRO_CHALLENGES.length+' تحدي مقابلات</small><button class="btn-ol" onclick="CNPro.manage()">إدارة الاشتراك</button></div>'
     :'<div class="pro-card"><b><i class="fa-solid fa-crown"></i> كود نايل برو</b><small>تدرّب على أسئلة المقابلات البرمجية، واختبر نفسك تحت ضغط الوقت.</small><button class="gbtn" onclick="CNPro.paywall(\'pro\')">اعرف المزايا والأسعار</button></div>';
   h+='<div class="pro-h"><i class="fa-solid fa-stopwatch"></i> وضع المقابلة</div>';
   if(s){
@@ -156,13 +224,17 @@ function render(){
     h+='<div class="pro-note">3 أسئلة (متوسط وصعبان) في 30 دقيقة، بلا تلميحات ولا حلول.</div><button class="gbtn pro-wide" onclick="CNPro.startInterview()">ابدأ مقابلة تجريبية'+(on?'':' <i class="fa-solid fa-lock"></i>')+'</button>';
     if(p.history.length)h+=p.history.map(function(r){return '<div class="pro-row"><span>'+new Date(r.at).toLocaleDateString('ar-EG')+'</span><span>'+r.mins+' دقيقة</span><b>'+r.score+' / '+r.total+'</b></div>'}).join('');
   }
-  // أثناء المقابلة نخفي القائمة
-  if(!s)h+='<div class="pro-h"><i class="fa-solid fa-briefcase"></i> تحديات المقابلات ('+PRO_CHALLENGES.length+')</div>'+PRO_CHALLENGES.map(function(c){return item(c,!canOpen(c))}).join('');
+  // أثناء المقابلة نخفي التقرير والمسار
+  if(!s)h+=reportHTML(rows,rec)+trackHTML(rows,rec);
   box.innerHTML=h;
+  // دفعات جديدة (مرة كل 6 ساعات على الأكثر)
+  if(window.CNPacks)CNPacks.refresh().then(function(n){
+    if(n>0){toast('🆕 وصلت تحديات مقابلات جديدة: '+n);if(currentScreen==='pro')render()}
+  });
 }
 function homeCard(){
   var c=el('h-pro');if(!c)return;
-  c.innerHTML='<i class="fa-solid fa-crown"></i><span><b>'+(active()?'كود نايل برو':'جهّز نفسك للمقابلة البرمجية')+'</b><small>'+(active()?'تحديات المقابلات ووضع المقابلة':'جرّب أول تحدي مقابلات مجاناً')+'</small></span><i class="fa-solid fa-chevron-left"></i>';
+  c.innerHTML='<i class="fa-solid fa-crown"></i><span><b>'+(active()?'كود نايل برو':'جهّز نفسك للمقابلة البرمجية')+'</b><small>'+(active()?'مسار المقابلة والمساعد الذكي':'جرّب أول تحدي مقابلات مجاناً')+'</small></span><i class="fa-solid fa-chevron-left"></i>';
 }
 
 /* ---------- Google Play Billing ---------- */
@@ -232,9 +304,11 @@ function manage(){
 }
 
 /* ---------- شاشة الاشتراك ---------- */
-var REASON={pro:'ارفع مستواك لمستوى المقابلات',challenge:'هذا التحدي ضمن كود نايل برو',interview:'وضع المقابلة ضمن كود نايل برو',solution:'قارن حلك بالحل النموذجي مع برو'};
+var REASON={ai:'المساعد الذكي ضمن كود نايل برو',report:'تقرير نقاط الضعف ضمن كود نايل برو',track:'دروس المسار ضمن كود نايل برو',pro:'ارفع مستواك لمستوى المقابلات',challenge:'هذا التحدي ضمن كود نايل برو',interview:'وضع المقابلة ضمن كود نايل برو',solution:'قارن حلك بالحل النموذجي مع برو'};
 function perks(){return [
-  ['fa-briefcase',PRO_CHALLENGES.length+' تحدي بأسلوب المقابلات','مع شرح خطوات التفكير وحل نموذجي لكل تحدٍّ.'],
+  ['fa-route','مسار جاهز المقابلة',PRO_CHALLENGES.length+' تحدياً في '+PRO_TOPICS.length+' مواضيع، مع درس قصير لكل موضوع وشرح وحل لكل تحدٍّ.'],
+  ['fa-chart-simple','تقرير نقاط الضعف','يبيّن المواضيع التي تتعثر فيها ويقترح ما تحله بعدها.'],
+  ['fa-robot','مساعد ذكي بمفتاحك','يشرح خطأك ويراجع كودك دون أن يكتب الحل. يتطلب مفتاح API خاصاً بك من Groq، وعمر 18 سنة فأكثر.'],
   ['fa-stopwatch','وضع المقابلة','3 أسئلة في 30 دقيقة بلا مساعدة، مع سجل لآخر 10 نتائج.'],
   ['fa-code-compare','حلول نموذجية للتحديات الأساسية','تُفتح بعد حلك للتحدي أو بعد 3 محاولات، لتتعلم لا لتنسخ.']];}
 var PW={open:false,sel:0,why:'pro',node:null};
@@ -268,7 +342,7 @@ function paywall(why){
   if(store&&ready)try{store.update()}catch(e){}
 }
 
-window.CNPro={active:active,paywall:paywall,manage:manage,lookup:lookup,canOpen:canOpen,onOpen:onOpen,onFail:onFail,onSolve:onSolve,
+window.CNPro={_toggled:toggled,analyze:analyze,recommend:recommend,active:active,paywall:paywall,manage:manage,lookup:lookup,canOpen:canOpen,onOpen:onOpen,onFail:onFail,onSolve:onSolve,
   showSolution:showSolution,paintSolution:paintSolution,hintBlocked:hintBlocked,session:session,startInterview:startInterview,
   confirmFinish:confirmFinish,finishInterview:finishInterview,next:next,render:render,homeCard:homeCard,paintTimer:paintTimer,
   resetProgress:resetProgress,_plans:plans,_close:PW.close};
