@@ -72,6 +72,20 @@ function runInWorker(code, ch, extra = {}) {
     ok(!(st.results && st.results.every(x => x.passed)), `#${c.id} الكود المبدئي لا ينجح لوحده`);
   }
 
+  section('تحديات برو');
+  const P = new Function(fs.readFileSync(path.join(ROOT, 'pro-content.js'), 'utf8') + ';return {PRO_CHALLENGES,BASE_SOLUTIONS};')();
+  ok(new Set([...ids, ...P.PRO_CHALLENGES.map(c => c.id)]).size === ids.length + P.PRO_CHALLENGES.length, 'IDs برو لا تتعارض');
+  const baseFns = new Set(real.map(c => c.fn));
+  ok(new Set(P.PRO_CHALLENGES.map(c => c.fn)).size === P.PRO_CHALLENGES.length, 'أسماء دوال برو غير مكررة');
+  for (const c of P.PRO_CHALLENGES) {
+    ok(c.pro === true && c.xp === 0 && c.hint && c.explain.length >= 2 && c.exs.length, `برو #${c.id} مكتمل وبدون XP`);
+    const r = await runInWorker(c.sol, c);
+    ok(r.results && r.results.every(x => x.passed), `برو #${c.id} (${c.fn}) الحل ينجح ${JSON.stringify((r.results || []).filter(x => !x.passed)).slice(0, 200) || JSON.stringify(r).slice(0, 200)}`);
+    const st = await runInWorker(c.code, c);
+    ok(!(st.results && st.results.every(x => x.passed)), `برو #${c.id} الكود المبدئي لا ينجح`);
+  }
+  for (const c of real) ok(P.BASE_SOLUTIONS[c.id] === SOL[c.id], `#${c.id} حله النموذجي مطابق للمختبَر`);
+
   section('الـ Sandbox');
   const c1 = real[0];
   let r = await runInWorker('function getType( {', c1);

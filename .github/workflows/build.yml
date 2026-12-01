@@ -36,10 +36,10 @@ jobs:
       - name: Build web assets
         run: |
           mkdir -p www
-          cp index.html challenges.js www/
+          cp index.html challenges.js pro-content.js pro.js pro.css www/
           cp privacy-policy.html www/ 2>/dev/null || true
           cp delete-data.html    www/ 2>/dev/null || true
-          node --check challenges.js
+          for f in challenges.js pro-content.js pro.js; do node --check $f; done
           bash scripts/vendorize.sh www
 
       - name: 🌐 E2E tests (offline Chromium on vendored www)
@@ -84,7 +84,7 @@ jobs:
         run: |
           GRADLE="android/app/build.gradle"
           VC=$((100 + ${{ github.run_number }}))
-          VN="1.4.${{ github.run_number }}"
+          VN="1.5.${{ github.run_number }}"
           sed -i "s/versionCode [0-9]*/versionCode $VC/g" "$GRADLE"
           sed -i "s/versionCode = [0-9]*/versionCode = $VC/g" "$GRADLE"
           sed -i "s/versionName \"[^\"]*\"/versionName \"$VN\"/g" "$GRADLE"
@@ -152,6 +152,8 @@ jobs:
           test -n "$MERGED"
           if grep -iE 'gms\.ads|AD_ID|ADSERVICES' "$MERGED"; then echo "::error::ads entries found in manifest"; exit 1; fi
           echo "✅ no ads entries"
+          grep -q 'com.android.vending.BILLING' "$MERGED" || { echo "::error::BILLING permission missing"; exit 1; }
+          echo "✅ billing permission present"
 
       - name: Decode Keystore
         if: github.event_name != 'pull_request'

@@ -1,9 +1,9 @@
 {
   "name": "codenile",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "تعلم JavaScript من الصفر حتى الاحتراف",
   "scripts": {
-    "build": "mkdir -p www && cp index.html challenges.js www/",
+    "build": "mkdir -p www && cp index.html challenges.js pro-content.js pro.js pro.css www/",
     "sync":  "npm run build && npx cap sync android",
     "open":  "npx cap open android"
   },
@@ -11,7 +11,8 @@
     "@capacitor/android":    "^8.0.0",
     "@capacitor/core":       "^8.0.0",
     "@capacitor/filesystem": "^8.0.0",
-    "@capacitor/share":      "^8.0.0"
+    "@capacitor/share":      "^8.0.0",
+    "cordova-plugin-purchase": "^13.19.1"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.0.0"

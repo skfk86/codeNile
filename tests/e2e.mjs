@@ -202,6 +202,79 @@ try {
   ok(rs.other, 'الجهاز الآخر يمسح تقدمه القديم');
   ok(rs.sync, 'المزامنة العادية بعد الضبط تعمل');
 
+  // ══ كود نايل برو ══
+  const PRO = new Function(fs.readFileSync(path.join(DIR, 'pro-content.js'), 'utf8') + ';return PRO_CHALLENGES')();
+  await page.evaluate(() => { go('home'); }); await page.waitForTimeout(300); await shot('20-home-pro');
+  await page.evaluate(() => go('pro')); await page.waitForTimeout(300); await shot('21-pro-free');
+  ok(await page.isVisible('#s-pro.on') && await page.locator('#pro-body .pro-item').count() === PRO.length, 'شاشة برو تعرض كل التحديات');
+  await page.evaluate(() => openChallenge(1002)); await page.waitForTimeout(300); await shot('22-paywall');
+  ok(await page.isVisible('#paywall') && await page.isVisible('#s-pro.on'), 'تحدي برو مقفل لغير المشترك');
+  ok((await page.innerText('#paywall')).includes('Google Play'), 'شاشة الاشتراك توضح غياب المتجر في المتصفح');
+  await page.evaluate(() => { CNPro._close(); CNPro.startInterview(); });
+  ok(await page.isVisible('#paywall') && await page.evaluate(() => !CNPro.session()), 'وضع المقابلة مقفل لغير المشترك');
+  await page.evaluate(() => { CNPro._close(); openChallenge(8); switchTab('hint', document.querySelectorAll('.tabi')[1]); });
+  ok(await page.isVisible('#det-hint') && await page.isVisible('#det-pro .pro-lock') && await page.locator('#sol-btn').count() === 0, 'التلميح مجاني والحل النموذجي مقفل');
+
+  // العينة المجانية: تُحل، بلا XP، ويُفتح حلها بعد الحل
+  await page.evaluate(() => openChallenge(1001)); await page.waitForTimeout(300);
+  const xpP = await page.evaluate(() => [S.xp, S.solved.length]);
+  await page.evaluate(code => { setCode(code); submitCode(); }, PRO[0].sol); await page.waitForTimeout(1500);
+  ok(await page.isVisible('#s-result.on') && await page.evaluate(([x, n]) => S.xp === x && S.solved.length === n, xpP), 'التحدي المجاني يُحل ولا يغيّر XP أو العدادات');
+  await page.evaluate(() => { openChallenge(1001); switchTab('hint', document.querySelectorAll('.tabi')[1]); });
+  await page.waitForTimeout(300); await page.click('#sol-btn'); await shot('23-solution');
+  ok((await page.innerText('#sol-body')).includes('function twoSum'), 'الحل النموذجي يظهر بعد الحل');
+
+  // مشترك (مفتاح التطوير يعمل على localhost فقط)
+  await page.evaluate(() => { localStorage.setItem('codenile_pro_dev', '1'); openChallenge(1003); });
+  await page.waitForTimeout(300);
+  ok(await page.evaluate(() => curChallenge.id === 1003), 'المشترك يفتح تحديات برو');
+  const earn = await page.evaluate(() => { switchTab('hint', document.querySelectorAll('.tabi')[1]); const a = document.getElementById('det-pro').innerText;
+    CNPro.onFail(1003); CNPro.onFail(1003); CNPro.paintSolution(curChallenge); const two = !document.getElementById('sol-btn');
+    CNPro.onFail(1003); CNPro.paintSolution(curChallenge); return [a.includes('يُفتح بعد'), two, !!document.getElementById('sol-btn')]; });
+  ok(earn.every(Boolean), 'حتى المشترك: الحل يُفتح بعد 3 محاولات فقط');
+
+  // وضع المقابلة
+  await page.evaluate(() => { go('pro'); CNPro.startInterview(); }); await page.waitForTimeout(300); await shot('24-interview');
+  const ids = await page.evaluate(() => CNPro.session().ids);
+  ok(ids.length === 3 && new Set(ids).size === 3, 'المقابلة 3 أسئلة مختلفة');
+  await page.evaluate(id => openChallenge(id), ids[0]); await page.waitForTimeout(300);
+  ok(await page.isVisible('#iv-bar'), 'شريط الوقت يظهر داخل السؤال');
+  await page.evaluate(() => switchTab('hint', document.querySelectorAll('.tabi')[1]));
+  ok(!(await page.isVisible('#det-hint')), 'لا تلميحات أثناء المقابلة');
+  const sol = SOL[ids[0]] || PRO.find(c => c.id === ids[0]).sol;
+  await page.evaluate(code => { setCode(code); submitCode(); }, sol); await page.waitForTimeout(1500);
+  ok(await page.evaluate(() => CNPro.session().done.length === 1), 'الحل يُحتسب في المقابلة');
+  await page.evaluate(() => nextChallenge()); await page.waitForTimeout(300);
+  ok(await page.evaluate(id => curChallenge.id === id, ids[1]), 'التالي ينتقل لسؤال المقابلة التالي');
+  await page.evaluate(() => { const k = 'codenile_pro_progress_' + (S.uid || 'local'), p = JSON.parse(localStorage.getItem(k)); p.session.end = Date.now() - 1; localStorage.setItem(k, JSON.stringify(p)); });
+  await page.waitForTimeout(1500); await shot('25-score');
+  ok(await page.isVisible('#s-pro.on') && await page.evaluate(() => !CNPro.session()) && (await page.innerText('#pro-body')).includes('1 / 3'), 'انتهاء الوقت يحفظ النتيجة');
+  await page.evaluate(() => localStorage.removeItem('codenile_pro_dev'));
+
+  // الشراء بمتجر وهمي يحاكي Google Play
+  const shop = await browser.newPage({ viewport: { width: 390, height: 820 } });
+  shop.on('pageerror', e => errors.push(e.message));
+  await shop.route('**/*', r => r.request().url().startsWith(base) ? r.continue() : r.abort());
+  await shop.addInitScript(() => {
+    localStorage.removeItem('codenile_pro'); localStorage.removeItem('codenile_pro_dev');
+    const cbs = {}; let owned = false; const when = {};
+    ['approved', 'verified', 'finished', 'receiptUpdated', 'productUpdated'].forEach(k => when[k] = f => { cbs[k] = f; return when; });
+    const offer = (p, price, micros, trial) => ({ pricingPhases: [...(trial ? [{ priceMicros: 0, billingPeriod: 'P1W' }] : []), { price, priceMicros: micros, billingPeriod: p }],
+      order: async () => { owned = true; cbs.receiptUpdated(); } });
+    window.CdvPurchase = { ProductType: { PAID_SUBSCRIPTION: 's' }, Platform: { GOOGLE_PLAY: 'g' }, ErrorCode: { PAYMENT_CANCELLED: 1 },
+      store: { register() {}, when: () => when, initialize: async () => [], update() {}, owned: () => owned, restorePurchases: async () => {},
+        get: () => ({ offers: [offer('P1M', '$2.00', 2000000), offer('P1Y', '$12.00', 12000000, true)] }) } };
+  });
+  await shop.goto(base + '/index.html'); await shop.waitForTimeout(1500);
+  await shop.evaluate(() => CNPro.paywall('pro')); await shop.waitForTimeout(300);
+  await shop.screenshot({ path: path.join(SHOTS, '26-plans.png') });
+  const txt = await shop.innerText('#paywall');
+  ok(txt.includes('$12.00') && txt.includes('$2.00') && txt.includes('50%') && txt.includes('ابدأ أسبوع مجاناً'), 'الخطط والتوفير والتجربة المجانية من المتجر');
+  await shop.click('#paywall [data-pw="buy"]'); await shop.waitForTimeout(800);
+  ok(await shop.evaluate(() => CNPro.active() && CNPro.canOpen(CNPro.lookup(1005))), 'الشراء يفتح مزايا برو');
+  await shop.close();
+  await page.evaluate(() => go('home'));
+
   // ── عرض بدون تمرير أفقي ──
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'لا يوجد تمرير أفقي على شاشة الهاتف');
 } catch (e) {

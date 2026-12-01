@@ -1321,6 +1321,7 @@ window._fbLoadExtraChallenges=async()=>{
 
 window._fbReady=true;
 </script>
+<link rel="stylesheet" href="pro.css">
 </head>
 <body>
 <div id="app">
@@ -1511,6 +1512,7 @@ window._fbReady=true;
   </div>
 
   <div class="sc0">
+    <div id="h-pro" onclick="go('pro')"></div>
     <div class="sec-hdr">
       <div class="sec-ttl"><i class="fa-solid fa-bolt" style="color:var(--gold)"></i> تحدي اليوم</div>
       <div class="sec-lnk" onclick="go('daily')">عرض <i class="fa-solid fa-chevron-left"></i></div>
@@ -1578,10 +1580,11 @@ window._fbReady=true;
 <!-- ════ DETAIL ════ -->
 <div id="s-detail" class="scr">
   <div class="hdr">
-    <div class="hbtn" onclick="go('challenges')"><i class="fa-solid fa-chevron-right"></i></div>
+    <div class="hbtn" onclick="go(curChallenge&&(curChallenge.pro||CNPro.session())?'pro':'challenges')"><i class="fa-solid fa-chevron-right"></i></div>
     <div class="hdr-title" id="det-hdr">التحدي</div>
     <div class="hbtn" id="bm-btn" onclick="toggleBM()"><i class="fa-regular fa-bookmark"></i></div>
   </div>
+  <div id="iv-bar"></div>
   <div class="cd-meta">
     <div class="cd-ttl" id="det-ttl"></div>
     <div class="cd-badges">
@@ -1615,6 +1618,7 @@ window._fbReady=true;
       </div>
       <div class="ex-ttl"><i class="fa-solid fa-thumbtack" style="color:var(--gold)"></i> مثال</div>
       <div id="det-exs2"></div>
+      <div id="det-pro"></div>
       <br>
       <button class="gbtn" onclick="switchTabById('code')">
         <i class="fa-solid fa-pencil"></i> ابدأ الحل
@@ -1944,6 +1948,10 @@ window._fbReady=true;
       <div class="ps"><div class="ps-v" id="pst-badges">0</div><div class="ps-l"><i class="fa-solid fa-medal"></i> شارات</div></div>
     </div>
     <div class="pmenu">
+      <div class="pm-item" onclick="go('pro')">
+        <i class="pm-ic fa-solid fa-crown" style="color:var(--gold)"></i>
+        <span class="pm-lb">كود نايل برو</span><i class="pm-ar fa-solid fa-chevron-left"></i>
+      </div>
       <div class="pm-item" onclick="go('badges')">
         <i class="pm-ic fa-solid fa-medal" style="color:var(--gold)"></i>
         <span class="pm-lb">شاراتي</span><i class="pm-ar fa-solid fa-chevron-left"></i>
@@ -1990,6 +1998,16 @@ window._fbReady=true;
     </div>
   </div>
   <div id="bnav-profile"></div>
+</div>
+
+<!-- ════ PRO ════ -->
+<div id="s-pro" class="scr">
+  <div class="hdr">
+    <div class="hbtn" onclick="go('home')"><i class="fa-solid fa-chevron-right"></i></div>
+    <div class="hdr-title"><i class="fa-solid fa-crown" style="color:var(--gold)"></i> كود نايل برو</div>
+    <div class="hsp"></div>
+  </div>
+  <div class="sc0" style="padding:12px 14px 24px" id="pro-body"></div>
 </div>
 
 <!-- ════ SIDEBAR ════ -->
@@ -2083,6 +2101,8 @@ window._fbReady=true;
 <div id="toast"></div>
 </div>
 <script src="challenges.js"></script>
+<script src="pro-content.js"></script>
+<script src="pro.js"></script>
 <script>
 
 // ══════════════════════════════════════
@@ -2273,6 +2293,7 @@ function go(screen){
   currentScreen = screen;
   // render screen
   if(screen==='home') renderHome();
+  else if(screen==='pro') CNPro.render();
   else if(screen==='challenges') renderChallenges();
   else if(screen==='daily') renderDaily();
   else if(screen==='paths') renderPaths();
@@ -2332,6 +2353,7 @@ function closeSB(){
 // HOME
 // ══════════════════════════════════════
 function renderHome(){
+  CNPro.homeCard();
   const lv=getLv(S.xp);
   const lvName=getLvName(lv);
   document.getElementById('h-ava').textContent=(S.username[0]||'م').toUpperCase();
@@ -2458,15 +2480,16 @@ function filterChallenges(){
 // CHALLENGE DETAIL
 // ══════════════════════════════════════
 function openChallenge(id){
-  curChallenge = CHALLENGES.find(c=>c.id===id);
-  if(!curChallenge) return;
-  const c = curChallenge;
+  const c = CNPro.lookup(id);
+  if(!c) return;
+  if(!CNPro.canOpen(c)){ CNPro.paywall('challenge'); return; }
+  curChallenge = c;
 
   document.getElementById('det-hdr').textContent = c.title;
   document.getElementById('det-ttl').textContent = c.title;
   document.getElementById('det-diff').className='diff '+(c.type==='final'?'diff-sp':diffClass(c.diff));
   document.getElementById('det-diff').textContent=c.diff;
-  document.getElementById('det-xp').textContent='+'+c.xp+' XP';
+  document.getElementById('det-xp').textContent=c.pro?'برو':'+'+c.xp+' XP';
   document.getElementById('det-cat').textContent=c.cat;
   document.getElementById('det-desc').innerHTML=c.desc;
   document.getElementById('det-hint').innerHTML=c.hint.replace(/\n/g,'<br>');
@@ -2537,10 +2560,12 @@ function openChallenge(id){
   document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));
   document.getElementById('s-detail').classList.add('on');
   currentScreen='detail';
+  CNPro.onOpen(c);
 }
 
 // Tab switching
 function switchTab(name, el){
+  if(name==='hint'){ if(CNPro.hintBlocked()) return; CNPro.paintSolution(curChallenge); }
   document.querySelectorAll('.tabi').forEach(t=>t.classList.remove('act'));
   document.querySelectorAll('.tbc').forEach(t=>t.classList.remove('on'));
   el.classList.add('act');
@@ -2973,7 +2998,7 @@ async function submitCode(){
   switchTabById('code');
   const res=await sbRun(code,c.tests,c.fn,c.customCheck,c.customCheckDesc);
   if(res.fatalError){
-    cnMarkFail(c.id); saveState();
+    cnMarkFail(c.id); CNPro.onFail(c.id); saveState();
     showFail(c,0,c.tests.length,[{call:'خطأ في الكود',got:res.fatalError,exp:'function '+c.fn+'(...){ return ...; }',pass:false}]);
     return;
   }
@@ -2986,6 +3011,8 @@ async function submitCode(){
       exp: _escHTML(res.ccd||JSON.stringify(r.e)), pass:false};
   });
   if(passed===total){
+    CNPro.onSolve(c);
+    if(c.pro){ showResult(c,false,0); return; }   // تحديات برو لا تمنح XP
     const wasNew=!S.solved.includes(c.id);
     if(wasNew){ S.solved.push(c.id); addXP(c.xp); if(cnWasPerfect(c.id)) S.perfect=(S.perfect||0)+1; checkBadges(); }
     // Daily bonus
@@ -3000,7 +3027,7 @@ async function submitCode(){
     }
     saveState();
     showResult(c, wasNew, dailyBonus);
-  } else { cnMarkFail(c.id); saveState(); showFail(c,passed,total,fails); }
+  } else { cnMarkFail(c.id); CNPro.onFail(c.id); saveState(); showFail(c,passed,total,fails); }
 }
 
 // ══════════════════════════════════════
@@ -3010,7 +3037,7 @@ function showResult(c, isNew, dailyBonus){
   spawnConfetti();
   document.getElementById('res-ch-nm').textContent=c.title;
   const xpEarned=(isNew?c.xp:0)+(dailyBonus||0);
-  document.getElementById('res-xp').textContent='+'+xpEarned+' XP'+(dailyBonus?` (يشمل +${dailyBonus} مكافأة يومية 🎁)`:'');
+  document.getElementById('res-xp').textContent=c.pro?'👑 تم الحل':'+'+xpEarned+' XP'+(dailyBonus?` (يشمل +${dailyBonus} مكافأة يومية 🎁)`:'');
   const lv=getLv(S.xp);
   document.getElementById('res-lv1').innerHTML='<i class="fa-solid fa-star"></i> Lv. '+lv;
   document.getElementById('res-lv2').innerHTML='<i class="fa-solid fa-star"></i> Lv. '+(lv+1);
@@ -3019,6 +3046,7 @@ function showResult(c, isNew, dailyBonus){
   document.getElementById('s-result').classList.add('on');
   currentScreen='result';
   if(dailyBonus) setTimeout(()=>toast('🎁 تحدي اليوم مكتمل! +'+dailyBonus+' XP مكافأة'),800);
+  if(c.pro) return;
   if(!isNew){
     toast('✅ سبق حل هذا التحدي - لا توجد XP إضافية');
   } else {
@@ -3055,6 +3083,7 @@ function goBackToCode(){
 
 function nextChallenge(){
   if(!curChallenge) { go('challenges'); return; }
+  if(curChallenge.pro || CNPro.session()) return CNPro.next();
   const idx=CHALLENGES.findIndex(c=>c.id===curChallenge.id);
   const next=CHALLENGES[idx+1];
   if(next) openChallenge(next.id);
@@ -3561,6 +3590,7 @@ function resetProgress(){
       S=cnFreshState({firstVisit:false,darkMode:S.darkMode,username:S.username,
         uid:S.uid,email:S.email,resetAt:Date.now()});
       cnRollPeriods();
+      CNPro.resetProgress();
       saveState();
       renderProfile();
       toast('🔄 تم إعادة ضبط التقدم');
