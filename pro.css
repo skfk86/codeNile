@@ -6,6 +6,8 @@
 #h-pro small,.pro-item small,.pw-perk small,.pw-plan small,.pro-card small{color:var(--text2);font-size:12px;line-height:1.6}
 .pro-card{margin:0 0 12px;padding:16px;border-radius:16px;background:var(--bg3);border:1px solid rgba(232,182,74,.4);display:flex;flex-direction:column;gap:10px;text-align:center}
 .pro-card b{font-size:17px;color:var(--gold)}
+.pro-about b{font-size:19px}.pro-about small{font-size:14px;color:var(--text)}
+.pro-try{padding:12px;color:var(--text);font-family:var(--ff);cursor:pointer}
 .pro-h{font-weight:800;margin:18px 0 8px;display:flex;gap:8px;align-items:center}
 .pro-h i{color:var(--gold)}
 .pro-item,.pw-plan{width:100%;display:flex;align-items:center;gap:12px;text-align:right;padding:12px;margin-bottom:8px;border-radius:12px;

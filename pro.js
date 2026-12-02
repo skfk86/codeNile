@@ -169,8 +169,9 @@ function stuckBase(){
 }
 var TAG={weak:'يحتاج تدريباً',mid:'متوسط',strong:'جيد',none:'لم تبدأ'};
 function reportHTML(rows,rec){
-  var tried=rows.filter(function(r){return r.tried}),h='<div class="pro-h"><i class="fa-solid fa-chart-simple"></i> تقرير نقاط الضعف</div>';
-  if(!active())return h+'<button class="pro-lock" onclick="CNPro.paywall(\'report\')"><i class="fa-solid fa-lock"></i> اعرف أين تتعثر وماذا تحل بعدها <span class="pro-pill">برو</span></button>';
+  // غير المشترك قرأ وصف التقرير في قائمة المزايا، فلا نكرره
+  if(!active())return '';
+  var tried=rows.filter(function(r){return r.tried}),h='<div class="pro-h"><i class="fa-solid fa-chart-simple"></i> أين تحتاج تدريباً؟</div>';
   if(!tried.length)h+='<div class="pro-note">حل أو جرّب بعض تحديات المقابلات، وسيظهر هنا مستواك في كل موضوع.</div>';
   else h+=tried.slice().sort(function(a,b){return a.score-b.score}).map(function(r){
     return '<div class="rp-row rp-'+r.level+'"><span>'+esc(r.name)+' <small>· حللت '+r.solved+' من '+r.tried+' جرّبتها'+(r.tried<2?' (حكم مبدئي)':'')+'</small></span><span class="rp-tag">'+TAG[r.level]+'</span><div class="rp-bar"><i style="width:'+Math.max(4,Math.round(r.score*100))+'%"></i></div></div>'}).join('');
@@ -187,8 +188,8 @@ var opened={};   // نحفظ ما فتحه المستخدم بنفسه فقط (�
 function toggled(k,v){opened[k]=v}
 function trackHTML(rows,rec){
   var p=prog(),on=active(),done=rows.reduce(function(n,r){return n+r.solved},0);
-  var h='<div class="pro-h"><i class="fa-solid fa-route"></i> مسار جاهز المقابلة ('+done+' من '+PRO_CHALLENGES.length+')</div>'+
-    '<div class="pro-note">'+PRO_TOPICS.length+' مواضيع بالترتيب، وقبل كل مجموعة درس قصير.</div>';
+  var h='<div class="pro-h"><i class="fa-solid fa-route"></i> أسئلة المقابلات حسب الموضوع</div>'+
+    '<div class="pro-note">حللت '+done+' من '+PRO_CHALLENGES.length+'. اضغط على أي موضوع لترى درسه وأسئلته، والأفضل أن تبدأ من الأول.</div>';
   var focus=on&&rec?rec.topic.k:PRO_TOPICS[0].k;
   return h+PRO_TOPICS.map(function(t,i){
     var r=rows[i],list=PRO_CHALLENGES.filter(function(c){return c.topic===t.k});
@@ -215,8 +216,11 @@ function render(){
   var rows=analyze(),rec=recommend(rows);
   var solvedCount=PRO_CHALLENGES.filter(function(c){return p.solved.indexOf(c.id)>=0}).length;
   var h=on?'<div class="pro-card on"><b><i class="fa-solid fa-crown"></i> أنت مشترك في كود نايل برو</b><small>حللت '+solvedCount+' من '+PRO_CHALLENGES.length+' تحدي مقابلات</small><button class="btn-ol" onclick="CNPro.manage()">إدارة الاشتراك</button></div>'
-    :'<div class="pro-card"><b><i class="fa-solid fa-crown"></i> كود نايل برو</b><small>تدرّب على أسئلة المقابلات البرمجية، واختبر نفسك تحت ضغط الوقت.</small><button class="gbtn" onclick="CNPro.paywall(\'pro\')">اعرف المزايا والأسعار</button></div>';
-  h+='<div class="pro-h"><i class="fa-solid fa-stopwatch"></i> وضع المقابلة</div>';
+    :'<div class="pro-card pro-about"><b>تستعد لوظيفة مبرمج؟</b><small>'+ABOUT+'</small></div>'+
+     '<div class="pro-h"><i class="fa-solid fa-crown"></i> ماذا تحصل عليه مع الاشتراك؟</div>'+perksHTML()+
+     '<button class="gbtn pro-wide" onclick="CNPro.paywall(\'pro\')">الأسعار والاشتراك</button>'+
+     '<button class="btn-ol pro-wide pro-try" onclick="openChallenge('+FREE_SAMPLE+')">جرّب السؤال الأول مجاناً</button>';
+  h+='<div class="pro-h"><i class="fa-solid fa-stopwatch"></i> مقابلة تجريبية</div>';
   if(s){
     h+='<div class="pro-card on"><b dir="ltr" id="iv-left">'+clock(s.end-Date.now())+'</b><small>الوقت المتبقي</small></div>'+s.ids.map(function(id,i){var c=lookup(id),ok=s.done.indexOf(id)>=0;
       return '<button class="pro-item" onclick="openChallenge('+id+')"><i class="fa-solid '+(ok?'fa-circle-check':'fa-circle-question')+'" style="color:'+(ok?'var(--green)':'var(--gold)')+'"></i><span><b>السؤال '+(i+1)+': '+esc(c.title)+'</b><small>'+esc(c.diff)+'</small></span><i class="fa-solid fa-chevron-left"></i></button>'}).join('')+'<button class="btn-ol pro-wide" onclick="CNPro.confirmFinish()">إنهاء المقابلة</button>';
@@ -234,7 +238,7 @@ function render(){
 }
 function homeCard(){
   var c=el('h-pro');if(!c)return;
-  c.innerHTML='<i class="fa-solid fa-crown"></i><span><b>'+(active()?'كود نايل برو':'جهّز نفسك للمقابلة البرمجية')+'</b><small>'+(active()?'مسار المقابلة والمساعد الذكي':'جرّب أول تحدي مقابلات مجاناً')+'</small></span><i class="fa-solid fa-chevron-left"></i>';
+  c.innerHTML='<i class="fa-solid fa-crown"></i><span><b>'+(active()?'كود نايل برو':'تستعد لوظيفة مبرمج؟')+'</b><small>'+(active()?'أسئلة المقابلات واختبارك التجريبي':'تدرّب على أسئلة المقابلات. السؤال الأول مجاني')+'</small></span><i class="fa-solid fa-chevron-left"></i>';
 }
 
 /* ---------- Google Play Billing ---------- */
@@ -304,13 +308,16 @@ function manage(){
 }
 
 /* ---------- شاشة الاشتراك ---------- */
-var REASON={ai:'المساعد الذكي ضمن كود نايل برو',report:'تقرير نقاط الضعف ضمن كود نايل برو',track:'دروس المسار ضمن كود نايل برو',pro:'ارفع مستواك لمستوى المقابلات',challenge:'هذا التحدي ضمن كود نايل برو',interview:'وضع المقابلة ضمن كود نايل برو',solution:'قارن حلك بالحل النموذجي مع برو'};
+var REASON={ai:'المساعد الذكي ضمن كود نايل برو',report:'تقرير نقاط الضعف ضمن كود نايل برو',track:'دروس المواضيع ضمن كود نايل برو',pro:'تدرّب لمقابلة وظيفة مبرمج',challenge:'هذا التحدي ضمن كود نايل برو',interview:'المقابلة التجريبية ضمن كود نايل برو',solution:'قارن حلك بالحل النموذجي مع برو'};
+// مصدر واحد للمزايا: تعرضه شاشة برو وشاشة الاشتراك
+var ABOUT='عندما تتقدم لوظيفة مبرمج، تعطيك شركات كثيرة أسئلة برمجية تحلها أمامهم أو في وقت محدد. برو يدرّبك على هذا النوع من الأسئلة.';
 function perks(){return [
-  ['fa-route','مسار جاهز المقابلة',PRO_CHALLENGES.length+' تحدياً في '+PRO_TOPICS.length+' مواضيع، مع درس قصير لكل موضوع وشرح وحل لكل تحدٍّ.'],
-  ['fa-chart-simple','تقرير نقاط الضعف','يبيّن المواضيع التي تتعثر فيها ويقترح ما تحله بعدها.'],
-  ['fa-robot','مساعد ذكي بمفتاحك','يشرح خطأك ويراجع كودك دون أن يكتب الحل. يتطلب مفتاح API خاصاً بك من Groq، وعمر 18 سنة فأكثر.'],
-  ['fa-stopwatch','وضع المقابلة','3 أسئلة في 30 دقيقة بلا مساعدة، مع سجل لآخر 10 نتائج.'],
-  ['fa-code-compare','حلول نموذجية للتحديات الأساسية','تُفتح بعد حلك للتحدي أو بعد 3 محاولات، لتتعلم لا لتنسخ.']];}
+  ['fa-briefcase',PRO_CHALLENGES.length+' سؤالاً مثل أسئلة مقابلات التوظيف','مرتبة في '+PRO_TOPICS.length+' مواضيع. تبدأ كل موضوع بدرس قصير، ولكل سؤال خطوات تفكير وحل صحيح.'],
+  ['fa-stopwatch','مقابلة تجريبية','تختبر نفسك: 3 أسئلة في 30 دقيقة بلا مساعدة، ثم ترى نتيجتك.'],
+  ['fa-chart-simple','تعرف أين ضعفك','تقرير يوضح المواضيع التي تخطئ فيها، ويقترح السؤال التالي.'],
+  ['fa-code-compare','قارن حلك بالحل الصحيح','في التحديات الأساسية أيضاً، بعد أن تحل التحدي أو تحاول 3 مرات.'],
+  ['fa-robot','مساعد ذكي يشرح خطأك','يلمّح لك ولا يكتب الحل. تحتاج مفتاحاً خاصاً بك من موقع Groq، وعمرك 18 سنة أو أكثر.']];}
+function perksHTML(){return perks().map(function(k){return '<div class="pw-perk"><i class="fa-solid '+k[0]+'"></i><span><b>'+k[1]+'</b><small>'+k[2]+'</small></span></div>'}).join('')}
 var PW={open:false,sel:0,why:'pro',node:null};
 PW.close=function(){PW.open=false;if(PW.node)PW.node.style.display='none'};
 PW.paint=function(){
@@ -323,7 +330,7 @@ PW.paint=function(){
   var cta=on?'أنت مشترك بالفعل':busy?'جارٍ التنفيذ…':!p?'غير متاح الآن':p.trial?'ابدأ '+period(p.trial)+' مجاناً':'اشترك الآن';
   PW.node.innerHTML='<div class="pw-box"><button class="pw-x" data-pw="close" aria-label="إغلاق"><i class="fa-solid fa-xmark"></i></button>'+
     '<div class="pw-head"><i class="fa-solid fa-crown"></i><h2>كود نايل برو</h2><p>'+esc(REASON[PW.why]||REASON.pro)+'</p></div>'+
-    perks().map(function(k){return '<div class="pw-perk"><i class="fa-solid '+k[0]+'"></i><span><b>'+k[1]+'</b><small>'+k[2]+'</small></span></div>'}).join('')+
+    perksHTML()+
     '<div class="pro-note">يبقى مجاناً للجميع: كل التحديات الأساسية، والدروس، والتلميحات، والملعب الحر، والدوري، وإتمام المسار.</div>'+
     list+'<button class="gbtn pro-wide" data-pw="buy"'+(on||busy||!p?' disabled':'')+'>'+cta+'</button>'+
     '<div class="pw-links"><button data-pw="restore">استعادة المشتريات</button>'+(on?'<button data-pw="manage">إدارة الاشتراك</button>':'')+'</div>'+
