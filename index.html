@@ -64,7 +64,7 @@ window.addEventListener('load',function(){
   --red:#E35D7E;--orange:#FF8C00;--purple:#9C89FF;--blue:#4DA6FF;
   --text:#FFFFFF;--text2:#8FAA8D;--text3:#4A6848;
   --border:rgba(255,255,255,0.07);
-  --nav:62px;--hdr:54px;
+  --nav:74px;--hdr:54px;
   --shadow:0 4px 24px rgba(0,0,0,.4);
   --cm-bg:#1e2124;--cm-text:#fff;
 }
@@ -346,7 +346,7 @@ html,body{width:100%;height:100%;background:var(--bg);color:var(--text);
 .ftab.act{background:var(--gold);color:#000;border-color:transparent}
 
 /* ── CHALLENGE DETAIL ── */
-.cd-meta{padding:0 14px 12px}
+.cd-meta{padding:12px 14px}
 .cd-ttl{font-size:19px;font-weight:800;margin-bottom:8px;line-height:1.3}
 .cd-badges{display:flex;gap:7px;flex-wrap:wrap}
 .tabbar{display:flex;border-bottom:1px solid var(--border);flex-shrink:0;
@@ -514,7 +514,10 @@ html,body{width:100%;height:100%;background:var(--bg);color:var(--text);
   background:radial-gradient(circle,rgba(232,182,74,.12) 0%,transparent 70%);
   pointer-events:none;
 }
-.sk-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.sk-top{display:flex;align-items:center;gap:14px;margin-bottom:14px;}
+.sk-sum{display:flex;flex-direction:column;gap:2px;text-align:start}
+.sk-sum b{font-size:18px;color:#fff}
+.sk-sum small{font-size:12px;color:rgba(255,255,255,.65)}
 .sk-stat{
   display:flex;flex-direction:column;align-items:center;
   background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);
@@ -550,6 +553,16 @@ html,body{width:100%;height:100%;background:var(--bg);color:var(--text);
 .sk-day.today .sk-day-dot{background:var(--green);opacity:.9}
 .daily-hero{margin:0 14px 16px;background:linear-gradient(135deg,#1B3A1E,#2A5730);
   border-radius:20px;padding:20px;text-align:center;border:1px solid rgba(61,190,170,.2)}
+.dh-title{font-family:var(--fh);font-size:21px;font-weight:800;color:var(--text);margin-bottom:8px}
+.dh-meta{display:flex;gap:8px;justify-content:center;margin-bottom:12px}
+.dh-chip{font-size:12px;font-weight:600;color:var(--text2);border:1px solid var(--border2);border-radius:999px;padding:3px 10px}
+.dh-text{font-size:14px;color:var(--text2);line-height:1.9;text-align:start;margin-bottom:12px}
+.dh-reward{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.dh-reward span{background:rgba(0,0,0,.2);border-radius:12px;padding:9px 6px;font-size:12px;font-weight:600;color:var(--text)}
+.dh-reward i{color:var(--gold)}
+.dh-reward bdi{display:block;color:var(--gold);font-weight:800;font-size:14px}
+.dh-count{font-size:12px;color:var(--text2);margin-top:10px}
+.dh-count bdi{color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}
 .dh-ic{font-size:50px;margin-bottom:8px;display:block}
 .dh-tag{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;
   font-size:11px;font-weight:800;padding:3px 12px;border-radius:8px;
@@ -1068,7 +1081,7 @@ button,input,textarea,select{font-family:var(--ff)}
 
 /* Type scale */
 .hdr-title,.sec-ttl,.db-ttl,.h-nm,.cd-ttl,.res-ttl,.path-ttl,.del-title,.ob-ttl,.auth-hero-ttl,.spl-name{font-family:var(--fh);letter-spacing:0}
-.hdr-title{font-size:16px;font-weight:800}
+.hdr-title{font-size:16px;font-weight:800;line-height:1.35;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .sec-ttl{font-size:16px;font-weight:800;gap:8px}
 .sec-ttl i{font-size:13px}
 .sec-lnk{font-size:13px;font-weight:600;color:var(--text2)}
@@ -1155,9 +1168,11 @@ button,input,textarea,select{font-family:var(--ff)}
 
 /* Bottom nav: active item marked by a single Nubian triangle */
 #bnav,[id^="bnav-"]{background:var(--bg);border-top:1px solid var(--border)}
-.ni-pip{width:auto;height:26px;background:transparent!important}
-.ni-ic{color:var(--text3);font-size:18px}
-.ni-lb{font-size:10.5px;font-weight:600;color:var(--text3);letter-spacing:0}
+.ni{min-height:100%;justify-content:center;gap:5px;padding:8px 2px}
+.ni-pip{width:52px;height:30px;border-radius:15px;background:transparent}
+.ni.act .ni-pip{background:rgba(232,182,74,.16)}
+.ni-ic{color:var(--text3);font-size:20px}
+.ni-lb{font-size:12px;line-height:1.5;font-weight:600;color:var(--text3);letter-spacing:0}
 .ni.act .ni-ic{color:var(--gold);transform:none}
 .ni.act .ni-lb{color:var(--text);font-weight:700}
 .ni-bar{width:0;height:0;bottom:auto;top:0;background:none;border-radius:0;
@@ -1507,12 +1522,12 @@ window._fbReady=true;
     <div class="stat-c">
       <div class="stat-i"><i class="fa-solid fa-fire" style="color:var(--orange)"></i></div>
       <div class="stat-v" id="s-streak">0</div>
-      <div class="stat-l">يومياً</div>
+      <div class="stat-l">أيام متتالية</div>
     </div>
     <div class="stat-c">
       <div class="stat-i"><i class="fa-solid fa-circle-check" style="color:var(--green)"></i></div>
       <div class="stat-v" id="s-solved">0</div>
-      <div class="stat-l">حليت</div>
+      <div class="stat-l">تحديات محلولة</div>
     </div>
   </div>
 
@@ -1591,7 +1606,6 @@ window._fbReady=true;
   </div>
   <div id="iv-bar"></div>
   <div class="cd-meta">
-    <div class="cd-ttl" id="det-ttl"></div>
     <div class="cd-badges">
       <div class="diff" id="det-diff">سهل</div>
       <div class="diff" id="det-xp" style="background:rgba(232,182,74,.12);color:var(--gold)">+10 XP</div>
@@ -1721,7 +1735,7 @@ window._fbReady=true;
     <div class="streak-card" id="streak-card"></div>
     <div class="daily-hero" id="daily-hero"></div>
     <div style="font-size:14px;font-weight:800;margin-bottom:10px;display:flex;align-items:center;gap:7px">
-      <i class="fa-solid fa-clock-rotate-left" style="color:var(--text2)"></i> سجل التحديات
+      <i class="fa-solid fa-clock-rotate-left" style="color:var(--gold)"></i> سجل آخر 7 أيام
     </div>
     <div id="daily-hist"></div>
   </div>
@@ -2368,7 +2382,7 @@ function renderHome(){
   document.getElementById('h-nm').textContent=S.username;
   document.getElementById('h-hi').textContent=getGreeting()+' 👋';
   document.getElementById('h-lv').innerHTML='⭐ '+lvName+' · Lv.'+lv;
-  document.getElementById('h-xp').textContent=xpInLv(S.xp)+' / 500 XP';
+  document.getElementById('h-xp').textContent=xpInLv(S.xp)+' من 500 XP';
   document.getElementById('h-xpbar').style.width=xpPct(S.xp)+'%';
 
   const earned = calcBadges();
@@ -2382,10 +2396,9 @@ function renderHome(){
   const dc=getDailyChallenge(todayKey);
   const isDone=isDailyDone(todayKey);
   document.getElementById('h-daily').innerHTML=`
-    <div class="db-tag">⚡ تحدي اليوم</div>
     <div class="db-ttl">${dc.title}</div>
     <span class="diff ${diffClass(dc.diff)}">${dc.diff}</span>
-    <div class="db-desc">${dc.desc.replace(/<[^>]*>/g,'').slice(0,80)}...</div>
+    <div class="db-desc">${cnLtr(dc.desc.replace(/<[^>]*>/g,'').slice(0,80))}...</div>
     ${isDone
       ? '<div style="background:rgba(61,190,170,.2);color:var(--green);border-radius:10px;padding:11px;text-align:center;font-weight:700">✅ أنجزت تحدي اليوم! +'+dc.xp+' XP</div>'
       : '<button class="db-btn" onclick="startDailyChallenge('+dc.id+',\''+todayKey+'\',20);event.stopPropagation()">▶ ابدأ التحدي (+'+dc.xp+' XP)</button>'}
@@ -2419,6 +2432,30 @@ function renderHome(){
     }
   }
 }
+
+// استدعاءات مثل pop() والمصفوفات تنقلب داخل النص العربي، فنعزلها باتجاه LTR
+const CN_CODE_RE=/[A-Za-z_$][\w$.]*\((?:[^()\u0600-\u06FF]|\([^()\u0600-\u06FF]*\))*\)|\[[^\[\]\u0600-\u06FF]*(?:\[[^\[\]\u0600-\u06FF]*\][^\[\]\u0600-\u06FF]*)*\]/g;
+function cnIsolateCode(root){
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT), nodes=[];
+  while(w.nextNode()){ if(!w.currentNode.parentElement.closest('code,pre,bdi')) nodes.push(w.currentNode); }
+  nodes.forEach(n=>{
+    const t=n.nodeValue, f=document.createDocumentFragment(); let last=0, m;
+    CN_CODE_RE.lastIndex=0;
+    while((m=CN_CODE_RE.exec(t))){
+      f.append(t.slice(last,m.index));
+      const b=document.createElement('bdi'); b.dir='ltr'; b.textContent=m[0]; f.append(b);
+      last=m.index+m[0].length;
+    }
+    if(last){ f.append(t.slice(last)); n.replaceWith(f); }
+  });
+}
+// للنصوص المنزوعة الوسوم (فيها كيانات HTML جاهزة)
+function cnLtr(html){
+  const d=document.createElement('template'); d.innerHTML=html;
+  const box=document.createElement('div'); box.append(d.content);
+  cnIsolateCode(box); return box.innerHTML;
+}
+function cnDays(n){ return n===1?'يوم واحد':n===2?'يومان':n<=10&&n>2?n+' أيام':n+' يوماً'; }
 
 function diffClass(d){
   return d==='سهل'?'diff-e':d==='متوسط'?'diff-m':'diff-h';
@@ -2494,12 +2531,12 @@ function openChallenge(id){
   curChallenge = c;
 
   document.getElementById('det-hdr').textContent = c.title;
-  document.getElementById('det-ttl').textContent = c.title;
   document.getElementById('det-diff').className='diff '+(c.type==='final'?'diff-sp':diffClass(c.diff));
   document.getElementById('det-diff').textContent=c.diff;
   document.getElementById('det-xp').textContent=c.pro?'برو':'+'+c.xp+' XP';
   document.getElementById('det-cat').textContent=c.cat;
   document.getElementById('det-desc').innerHTML=c.desc;
+  cnIsolateCode(document.getElementById('det-desc'));
   document.getElementById('det-hint').innerHTML=c.hint.replace(/\n/g,'<br>');
   const cb=document.getElementById('det-concept');
   const cbBox=document.getElementById('det-concept-box');
@@ -3127,23 +3164,16 @@ function renderDaily(){
   const bonusXP=20;
 
   // Streak card
-  const days=['أح','إث','ثل','أر','خم','جم','سب'];
+  const days=['أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
   const todayIdx=new Date().getDay();
   const curStreak=S.streak||1;
   const bestStreak=Math.max(curStreak,S.bestStreak||1);
   document.getElementById('streak-card').innerHTML=`
     <div class="sk-top">
-      <div class="sk-stat">
-        <div class="sk-stat-n">${bestStreak}</div>
-        <div class="sk-stat-l">الأطول</div>
-      </div>
-      <div class="sk-fire">
-        <div class="sk-fire-emoji">🔥</div>
-        <div class="sk-fire-num">${curStreak} يوم</div>
-      </div>
-      <div class="sk-stat">
-        <div class="sk-stat-n">${curStreak}</div>
-        <div class="sk-stat-l">الحالية</div>
+      <div class="sk-fire-emoji">🔥</div>
+      <div class="sk-sum">
+        <b>سلسلتك: ${cnDays(curStreak)}</b>
+        <small>أطول سلسلة لك: ${cnDays(bestStreak)}</small>
       </div>
     </div>
     <div class="sk-divider"></div>
@@ -3153,7 +3183,7 @@ function renderDaily(){
         const isToday = i===todayIdx;
         const cls = isDone?' done':isToday?' today':'';
         return `<div class="sk-day${cls}">
-          <div class="sk-day-circle">${isDone?'✓':isToday?'●':d}</div>
+          <div class="sk-day-circle">${isDone?'✓':isToday?'●':''}</div>
           <div class="sk-day-lbl">${d}</div>
         </div>`;
       }).join('')}
@@ -3169,25 +3199,15 @@ function renderDaily(){
 
   // Hero card
   document.getElementById('daily-hero').innerHTML=`
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-      <div style="background:rgba(232,182,74,.15);border:1px solid rgba(232,182,74,.3);
-        border-radius:20px;padding:4px 12px;font-size:11px;font-weight:700;color:var(--gold)">
-        ⚡ تحدي اليوم
-      </div>
-      <div style="font-size:11px;color:var(--text2)">
-        يتغير بعد <span id="daily-countdown" style="color:var(--gold);font-weight:700;font-family:monospace">00:00:00</span>
-      </div>
-    </div>
-    <div style="font-size:13px;color:var(--text2);margin-bottom:4px">${dc.cat}</div>
-    <div style="font-size:20px;font-weight:900;color:var(--text);margin-bottom:8px">${dc.title}</div>
-    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+    <div class="dh-title">${dc.title}</div>
+    <div class="dh-meta">
       <span class="diff ${diffClass(dc.diff)}">${dc.diff}</span>
-      <span style="background:rgba(232,182,74,.12);color:var(--gold);padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700">
-        +${dc.xp} XP + ${bonusXP} مكافأة 🎁
-      </span>
+      <span class="dh-chip">${dc.cat}</span>
     </div>
-    <div style="font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:14px">
-      ${dc.desc.replace(/<[^>]*>/g,'')}
+    <div class="dh-text">${cnLtr(dc.desc.replace(/<[^>]*>/g,''))}</div>
+    <div class="dh-reward">
+      <span><i class="fa-solid fa-star"></i> الحل <bdi dir="ltr">+${dc.xp} XP</bdi></span>
+      <span><i class="fa-solid fa-gift"></i> مكافأة اليوم <bdi dir="ltr">+${bonusXP} XP</bdi></span>
     </div>
     ${isDone
       ? `<div style="background:rgba(61,190,170,.15);border:1px solid rgba(61,190,170,.3);
@@ -3197,6 +3217,7 @@ function renderDaily(){
       : `<button class="db-btn" onclick="startDailyChallenge(${dc.id},'${todayKey}',${bonusXP})">
            ▶ ابدأ التحدي الآن
          </button>`}
+    <div class="dh-count">تحدٍّ جديد بعد <bdi dir="ltr" id="daily-countdown">00:00:00</bdi></div>
   `;
   updateCountdown(); // Immediate update after DOM build
 
@@ -3218,10 +3239,7 @@ function renderDaily(){
       <div class="hi-status ${done?'done':'miss'}">${done?`<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#3DBEAA" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="var(--text3)" stroke-width="2"/></svg>`}</div>
     </div>`);
   }
-  document.getElementById('daily-hist').innerHTML=
-    `<div style="font-size:12px;font-weight:700;color:var(--text2);padding:0 0 8px">
-       <i class="fa-solid fa-clock-rotate-left" style="color:var(--gold)"></i> السجل — آخر 7 أيام
-     </div>`+histItems.join('');
+  document.getElementById('daily-hist').innerHTML=histItems.join('');
 }
 
 function startDailyChallenge(challengeId, dateKey, bonusXP){
@@ -3524,7 +3542,7 @@ function renderProfile(){
   document.getElementById('pf-nm').textContent=S.username;
   document.getElementById('pf-lv').innerHTML='<i class="fa-solid fa-star"></i> Lv. '+lv;
   document.getElementById('pf-xp-badge').textContent=S.xp+' XP';
-  document.getElementById('pf-xp-txt').textContent=xpInLv(S.xp)+' / 500 XP';
+  document.getElementById('pf-xp-txt').textContent=xpInLv(S.xp)+' من 500 XP';
   document.getElementById('pf-xpbar').style.width=xpPct(S.xp)+'%';
   document.getElementById('pst-solved').textContent=S.solved.length;
   document.getElementById('pst-streak').textContent=S.streak;
