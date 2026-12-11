@@ -143,7 +143,13 @@ try {
   // ── التلميح متاح مباشرة بدون إعلانات ──
   await page.evaluate(() => { openChallenge(5); switchTab('hint', document.querySelectorAll('.tabi')[1]); });
   await page.waitForTimeout(300); await shot('09-hint');
-  ok(await page.isVisible('#tab-hint .hint-box') && (await page.innerText('#det-hint')).trim().length > 0, 'التلميح يظهر مباشرة');
+  ok(await page.isVisible('#det-hint .hn-step.on') && (await page.innerText('#det-hint')).trim().length > 0, 'التلميح يظهر مباشرة');
+  ok(await page.evaluate(() => document.querySelectorAll('#det-hint .hn-step.on').length === 1), 'أول تلميح فقط مكشوف في البداية');
+  await page.click('.hn-more'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => document.querySelectorAll('#det-hint .hn-step.on').length === 2), 'زر "اكشف" يفتح التلميح التالي');
+  await page.click('.hn-more'); await page.waitForTimeout(200); await shot('09b-hint-ladder');
+  ok(await page.isVisible('#det-hint .hl-pre .hl-blank'), 'الهيكل الثالث يظهر بفراغات ملوّنة');
+  ok(await page.evaluate(() => /^تحدي \d+ من \d+$/.test(document.getElementById('det-hdr').textContent)), 'الهيدر لا يكرر عنوان التحدي');
 
   // ── مكافأة تحدي اليوم لا تُمنح لتحدٍّ آخر ──
   const other = await page.evaluate(() => {
