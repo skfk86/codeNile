@@ -367,7 +367,73 @@ const HINTS = {
  "`replace` مع Regex عام و دالة: المجموعة `(\\w+)` تعطيك اسم المفتاح.",
  "function render(tpl, data) {\n  return tpl.replace(/\\{\\{\\s*(\\w+)\\s*\\}\\}/g, (match, key) =>\n    key in data ? data[___] : ___\n  );\n}"],
  sol:"function render(tpl, data) {\n  return tpl.replace(/\\{\\{\\s*(\\w+)\\s*\\}\\}/g, (match, key) =>\n    key in data ? data[key] : match // المفتاح المفقود يبقى كما هو\n  );\n}",
- ex:["`\\{\\{` لأن الأقواس المعقوفة لها معنى في Regex.","`\\s*` تسمح بمسافات داخل الأقواس.","`key in data` يفرق بين المفتاح المفقود والقيمة الفارغة."]}
+ ex:["`\\{\\{` لأن الأقواس المعقوفة لها معنى في Regex.","`\\s*` تسمح بمسافات داخل الأقواس.","`key in data` يفرق بين المفتاح المفقود والقيمة الفارغة."]},
+
+62:{h:["المطلوب فاصلة قبل كل مجموعة من 3 أرقام، بالعدّ من اليمين.",
+ "حوّل الرقم لنص، ثم `replace` بـ Regex يطابق المواضع بين الأرقام: `/\\B(?=(\\d{3})+(?!\\d))/g`.",
+ "function formatSDG(amount) {\n  const withCommas = String(amount).replace(/\\B(?=(\\d{3})+(?!\\d))/g, ___);\n  return withCommas + ___;\n}"],
+ sol:"function formatSDG(amount) {\n  // \\B: موضع داخل الرقم، (?=(\\d{3})+(?!\\d)): بعده مضاعفات 3 أرقام حتى النهاية\n  const withCommas = String(amount).replace(/\\B(?=(\\d{3})+(?!\\d))/g, ',');\n  return withCommas + ' ج.س';\n}",
+ ex:["`\\B` يمنع وضع فاصلة في بداية الرقم.","`(?=...)` نظرة للأمام: تطابق الموضع دون أن تستهلك أرقاماً.","`(?!\\d)` تضمن أن العدّ ينتهي عند آخر الرقم."],o:"O(n)"},
+
+63:{h:["احسب المجموع أولاً، ثم طبّق الخصم حسب نوعه، ثم احمِ النتيجة من السالب.",
+ "`reduce` للمجموع، و`if` على `coupon.type`، و`Math.max(0, ...)` و`Math.round` في النهاية.",
+ "function cartTotal(items, coupon) {\n  let total = items.reduce((sum, it) => sum + it.price * ___, 0);\n  if (coupon && coupon.type === 'percent') total = total * (1 - coupon.value / ___);\n  if (coupon && coupon.type === 'fixed') total = total - coupon.value;\n  return Math.round(Math.max(___, total));\n}"],
+ sol:"function cartTotal(items, coupon) {\n  let total = items.reduce((sum, item) => sum + item.price * item.qty, 0);\n\n  if (coupon?.type === 'percent') total *= 1 - coupon.value / 100;\n  if (coupon?.type === 'fixed')   total -= coupon.value;\n\n  return Math.round(Math.max(0, total)); // لا إجمالي سالب\n}",
+ ex:["`?.` تحمي من `coupon` الذي قيمته `null`.","الخصم الثابت قد يتجاوز الإجمالي، فنحصره عند 0.","نقرّب في النهاية فقط حتى لا تتراكم الكسور."],o:"O(n)"},
+
+64:{h:["قسّم الثواني إلى ساعات ودقائق وثوانٍ، ثم أضف صفراً لكل رقم من خانة واحدة.",
+ "`Math.floor(s / 3600)` للساعات، `Math.floor(s % 3600 / 60)` للدقائق، `s % 60` للثواني، و`padStart(2, '0')`.",
+ "function formatDuration(seconds) {\n  const h = Math.floor(seconds / ___);\n  const m = Math.floor(seconds % 3600 / ___);\n  const s = seconds % 60;\n  return [h, m, s].map(x => String(x).padStart(___, '0')).join(':');\n}"],
+ sol:"function formatDuration(seconds) {\n  const h = Math.floor(seconds / 3600);\n  const m = Math.floor((seconds % 3600) / 60);\n  const s = seconds % 60;\n  const pad = x => String(x).padStart(2, '0');\n  return `${pad(h)}:${pad(m)}:${pad(s)}`;\n}",
+ ex:["`%` يعطي ما تبقى بعد الساعات الكاملة.","`padStart(2, '0')` يحوّل 5 إلى 05.","الساعات لا تُحصر عند 24، فـ 90000 ثانية = 25 ساعة."]},
+
+65:{h:["نظّف الرقم من المسافات والشرطات أولاً، ثم تحقق من شكله مرة واحدة.",
+ "`replace(/[\\s-]/g, '')` للتنظيف، ثم Regex فيه بدائل البادئة `(?:\\+249|00249|249|0)` ومجموعة تلتقط الـ 9 أرقام.",
+ "function normalizePhone(str) {\n  const clean = str.replace(/[\\s-]/g, ___);\n  const m = clean.match(/^(?:\\+249|00249|249|0)([19]\\d{___})$/);\n  return m ? '+249' + m[1] : ___;\n}"],
+ sol:"function normalizePhone(str) {\n  const clean = str.replace(/[\\s-]/g, '');            // احذف المسافات والشرطات\n  const m = clean.match(/^(?:\\+249|00249|249|0)([19]\\d{8})$/);\n  return m ? '+249' + m[1] : null;                    // صيغة دولية موحّدة\n}",
+ ex:["`(?:...)` مجموعة للاختيار بين البادئات دون التقاطها.","`([19]\\d{8})` تلتقط 9 أرقام تبدأ بـ 9 أو 1.","`^` و`$` يرفضان أي رقم أطول أو أقصر."]},
+
+66:{h:["احسب عدد الصفحات، ثم موضع بداية الصفحة المطلوبة، ثم قصّ البيانات.",
+ "`Math.ceil(length / size)` لعدد الصفحات (ولا يقل عن 1)، و`slice((page - 1) * size, page * size)`.",
+ "function paginate(items, page, size) {\n  const totalPages = Math.max(1, Math.ceil(items.length / ___));\n  const start = (page - ___) * size;\n  return {\n    data: items.slice(start, start + size),\n    page,\n    totalPages,\n    hasNext: page < ___,\n    hasPrev: page > 1\n  };\n}"],
+ sol:"function paginate(items, page, size) {\n  const totalPages = Math.max(1, Math.ceil(items.length / size));\n  const start = (page - 1) * size;\n  return {\n    data: items.slice(start, start + size),\n    page,\n    totalPages,\n    hasNext: page < totalPages,\n    hasPrev: page > 1\n  };\n}",
+ ex:["`Math.ceil` يجعل 7 عناصر بحجم 3 = 3 صفحات.","`Math.max(1, ...)` يعطي القائمة الفارغة صفحة واحدة.","`slice` لا يتجاوز النهاية، فالصفحة الأخيرة قد تكون أقصر."]},
+
+67:{h:["رتّب أولاً، ثم امشِ على القائمة: إذا تساوت النقاط مع السابق خذ مركزه، وإلا فمركزك = موضعك + 1.",
+ "انسخ بـ `[...players]`، ورتّب بـ `b.xp - a.xp || a.name.localeCompare(b.name)`، ثم `map` مع الوصول للعنصر السابق.",
+ "function rankPlayers(players) {\n  const sorted = [...players].sort((a, b) => b.xp - a.xp || a.name.localeCompare(b.name));\n  const result = [];\n  sorted.forEach((p, i) => {\n    const prev = result[i - 1];\n    const rank = prev && prev.xp === p.xp ? prev.___ : i + ___;\n    result.push({ ...p, rank });\n  });\n  return ___;\n}"],
+ sol:"function rankPlayers(players) {\n  const sorted = [...players].sort(\n    (a, b) => b.xp - a.xp || a.name.localeCompare(b.name) // نقاط ثم اسم\n  );\n  const result = [];\n  sorted.forEach((p, i) => {\n    const prev = result[i - 1];\n    const rank = prev && prev.xp === p.xp ? prev.rank : i + 1; // التعادل يرث المركز\n    result.push({ ...p, rank });\n  });\n  return result;\n}",
+ ex:["`||` في دالة الترتيب: إذا تساوت النقاط (فرق 0) نقارن الأسماء.","المتعادل يأخذ مركز من قبله، والتالي يأخذ موضعه الحقيقي فيقفز المركز.","`[...players]` يحمي المصفوفة الأصلية من `sort`."],o:"O(n log n)"},
+
+68:{h:["المفاتيح الجديدة في الثاني فقط، والمحذوفة في الأول فقط، والمتغيّرة في الاثنين بقيمة مختلفة.",
+ "`Object.keys(b).filter(k => !(k in a))` للجديدة، وبالمثل للمحذوفة، ثم `sort()` لكل قائمة.",
+ "function diffObjects(before, after) {\n  const added = Object.keys(after).filter(k => !(k in ___));\n  const removed = Object.keys(before).filter(k => !(k in ___));\n  const changed = Object.keys(after).filter(k => k in before && before[k] ___ after[k]);\n  return { added: added.sort(), removed: removed.sort(), changed: changed.sort() };\n}"],
+ sol:"function diffObjects(before, after) {\n  const keysA = Object.keys(before);\n  const keysB = Object.keys(after);\n  return {\n    added:   keysB.filter(k => !(k in before)).sort(),\n    removed: keysA.filter(k => !(k in after)).sort(),\n    changed: keysB.filter(k => k in before && before[k] !== after[k]).sort()\n  };\n}",
+ ex:["`in` تفحص وجود المفتاح حتى لو كانت قيمته `0` أو فارغة.","المتغيّر يجب أن يكون موجوداً في الاثنين أولاً.","الترتيب يجعل الناتج ثابتاً مهما كان ترتيب المفاتيح."]},
+
+69:{h:["قسّم النمط والرابط على `/`. إذا اختلف عدد الأجزاء فلا تطابق.",
+ "قارن جزءاً بجزء: الجزء الذي يبدأ بـ `:` يحفظ قيمة الرابط باسمه، وغيره يجب أن يساويه حرفياً.",
+ "function matchRoute(pattern, path) {\n  const p = pattern.split('/'), u = path.split('/');\n  if (p.length !== u.___) return null;\n  const params = {};\n  for (let i = 0; i < p.length; i++) {\n    if (p[i].startsWith(___)) params[p[i].slice(1)] = u[i];\n    else if (p[i] !== u[i]) return ___;\n  }\n  return params;\n}"],
+ sol:"function matchRoute(pattern, path) {\n  const parts = pattern.split('/');\n  const segs  = path.split('/');\n  if (parts.length !== segs.length) return null;\n\n  const params = {};\n  for (let i = 0; i < parts.length; i++) {\n    if (parts[i].startsWith(':')) {\n      params[parts[i].slice(1)] = segs[i];  // متغير: احفظ القيمة\n    } else if (parts[i] !== segs[i]) {\n      return null;                          // جزء ثابت لا يطابق\n    }\n  }\n  return params;\n}",
+ ex:["اختلاف عدد الأجزاء يعني رابطاً أطول أو أقصر.","`slice(1)` تحذف `:` لنحصل على اسم المتغير.","النمط بلا متغيرات يعيد `{}` فارغاً عند التطابق."],o:"O(n)"},
+
+70:{h:["احفظ الحالة وقائمة المشتركين داخل الدالة (closure)، وأعد كائناً يتحكم بهما.",
+ "`dispatch` = `state = reducer(state, action)` ثم نادِ كل مشترك. `subscribe` تضيف الدالة وتعيد دالة تحذفها بـ `filter`.",
+ "function createStore(reducer, initialState) {\n  let state = initialState;\n  let listeners = [];\n  return {\n    getState: () => ___,\n    dispatch(action) {\n      state = reducer(state, ___);\n      listeners.forEach(fn => fn());\n    },\n    subscribe(fn) {\n      listeners.push(fn);\n      return () => { listeners = listeners.filter(l => l !== ___); };\n    }\n  };\n}"],
+ sol:"function createStore(reducer, initialState) {\n  let state = initialState;   // خاصة داخل الـ closure\n  let listeners = [];\n\n  return {\n    getState: () => state,\n    dispatch(action) {\n      state = reducer(state, action);     // الحالة الجديدة من الـ reducer\n      listeners.forEach(fn => fn());      // أبلغ الجميع\n    },\n    subscribe(fn) {\n      listeners.push(fn);\n      return () => {                      // دالة إلغاء الاشتراك\n        listeners = listeners.filter(l => l !== fn);\n      };\n    }\n  };\n}",
+ ex:["لا أحد يعدّل `state` من الخارج إلا عبر `dispatch`.","`reducer` دالة نقية: تأخذ الحالة والـ action وتعيد حالة جديدة.","`subscribe` تعيد دالة؛ نمط شائع في React وRedux."]},
+
+71:{h:["خذ الساعة من كل وقت (أول رقمين)، وعدّ كم مرة ظهرت كل ساعة.",
+ "`t.slice(0, 2)` للساعة، وكائن للعدّ، ثم اختر الأكبر. للتعادل، رتّب الساعات تصاعدياً قبل المقارنة.",
+ "function busiestHour(times) {\n  const count = {};\n  for (const t of times) {\n    const h = t.slice(0, ___);\n    count[h] = (count[h] || 0) + 1;\n  }\n  let best = null;\n  for (const h of Object.keys(count).sort()) {\n    if (best === null || count[h] ___ count[best]) best = h;\n  }\n  return best;\n}"],
+ sol:"function busiestHour(times) {\n  const count = {};\n  for (const t of times) {\n    const hour = t.slice(0, 2);\n    count[hour] = (count[hour] || 0) + 1;\n  }\n  let best = null;\n  // نمر على الساعات تصاعدياً، و> (لا >=) تُبقي الأبكر عند التعادل\n  for (const hour of Object.keys(count).sort()) {\n    if (best === null || count[hour] > count[best]) best = hour;\n  }\n  return best;\n}",
+ ex:["`'08:15'.slice(0, 2)` يعطي `'08'`.","الساعات بصيغة رقمين تُرتّب نصياً بشكل صحيح.","المقارنة `>` الصارمة تحتفظ بالساعة الأبكر عند التساوي."],o:"O(n)"},
+
+72:{h:["امشِ على النص حرفاً حرفاً، وتذكّر هل أنت داخل علامتي تنصيص أم لا.",
+ "داخل التنصيص: الفاصلة جزء من الحقل، و`\"\"` تعني `\"` واحدة. خارجه: الفاصلة تنهي الحقل، والسطر الجديد ينهي الصف.",
+ "function parseCSV(text) {\n  const rows = [[]];\n  let field = '', inQuotes = false;\n  for (let i = 0; i < text.length; i++) {\n    const ch = text[i];\n    if (inQuotes) {\n      if (ch === '\"' && text[i + 1] === '\"') { field += '\"'; i++; }\n      else if (ch === '\"') inQuotes = ___;\n      else field += ch;\n    } else if (ch === '\"') inQuotes = true;\n    else if (ch === ',') { rows.at(-1).push(field); field = ''; }\n    else if (ch === '\\n') { rows.at(-1).push(field); field = ''; rows.push(___); }\n    else field += ch;\n  }\n  rows.at(-1).push(field);\n  const [head, ...body] = rows.filter(r => r.join('') !== '');\n  return body.map(r => Object.fromEntries(head.map((h, i) => [h, r[___]])));\n}"],
+ sol:"function parseCSV(text) {\n  const rows = [[]];\n  let field = '';\n  let inQuotes = false;\n\n  for (let i = 0; i < text.length; i++) {\n    const ch = text[i];\n    if (inQuotes) {\n      if (ch === '\"' && text[i + 1] === '\"') { field += '\"'; i++; } // \"\" → \"\n      else if (ch === '\"') inQuotes = false;                         // نهاية التنصيص\n      else field += ch;\n    } else if (ch === '\"') {\n      inQuotes = true;\n    } else if (ch === ',') {\n      rows.at(-1).push(field); field = '';                           // نهاية حقل\n    } else if (ch === '\\n') {\n      rows.at(-1).push(field); field = ''; rows.push([]);            // نهاية صف\n    } else {\n      field += ch;\n    }\n  }\n  rows.at(-1).push(field);\n\n  const [headers, ...body] = rows.filter(r => r.join('') !== ''); // تجاهل الأسطر الفارغة\n  if (!headers) return [];\n  return body.map(r => Object.fromEntries(headers.map((h, i) => [h, r[i]])));\n}",
+ ex:["المتغير `inQuotes` هو حالة القارئ: يغيّر معنى الفاصلة والسطر الجديد.","`\"\"` داخل التنصيص تُقرأ كعلامة واحدة، ونقفز حرفاً بـ `i++`.","`Object.fromEntries` تبني الكائن من أزواج [عنوان، قيمة]."],o:"O(n)"}
 };
 
 // ══════════════════════════════════════════════════════════════

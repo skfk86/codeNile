@@ -559,6 +559,97 @@ const CHALLENGES = [
    code:"function render(tpl, data) {\n  // اكتب هنا\n  \n}",fn:"render",
    tests:[{a:["Hi {{name}}",{name:"Ali"}],e:"Hi Ali"},{a:["{{a}}+{{b}}={{c}}",{a:1,b:2,c:3}],e:"1+2=3"},{a:["{{ x }}",{x:"ok"}],e:"ok"},{a:["{{missing}}",{}],e:"{{missing}}"}]},
 
+// ── المسار 8: مشاريع من الواقع ─────────────────
+{id:62,title:"تنسيق المبالغ بالجنيه",diff:"متوسط",xp:20,cat:"مشاريع",
+   concept:"في تطبيقات الدفع نعرض <code>1250000</code> هكذا: <code>1,250,000 ج.س</code>. Regex <code>/\\B(?=(\\d{3})+(?!\\d))/g</code> يجد كل موضع يأتي بعده مضاعف 3 أرقام حتى نهاية الرقم.",
+   desc:"اكتب دالة <strong>formatSDG</strong> تستقبل عدداً صحيحاً موجباً وتعيده نصاً مفصولاً بفاصلة كل 3 أرقام، متبوعاً بـ <code> ج.س</code>",
+   hint:"المطلوب فاصلة قبل كل مجموعة من 3 أرقام، بالعدّ من اليمين.",icon:"fa-money-bill-wave",
+   exs:[{i:"formatSDG(1250000)",o:"'1,250,000 ج.س'"},{i:"formatSDG(999)",o:"'999 ج.س'"}],
+   code:"function formatSDG(amount) {\n  // اكتب هنا\n  \n}",fn:"formatSDG",
+   tests:[{a:[1250000],e:"1,250,000 ج.س"},{a:[999],e:"999 ج.س"},{a:[1000],e:"1,000 ج.س"},{a:[0],e:"0 ج.س"},{a:[12345678],e:"12,345,678 ج.س"}]},
+
+{id:63,title:"سلة المشتريات والكوبون",diff:"متوسط",xp:25,cat:"مشاريع",
+   concept:"كل متجر إلكتروني يحسب: مجموع <code>السعر × الكمية</code> ثم يطبق الخصم. الخصم نوعان: نسبة مئوية أو مبلغ ثابت، والإجمالي لا ينزل تحت الصفر أبداً.",
+   desc:"اكتب دالة <strong>cartTotal</strong> تستقبل مصفوفة منتجات <code>{price, qty}</code> وكوبوناً (أو <code>null</code>). الكوبون <code>{type:'percent', value}</code> أو <code>{type:'fixed', value}</code>. أعد الإجمالي بعد الخصم مقرّباً لأقرب عدد صحيح، ولا يقل عن 0.",
+   hint:"احسب المجموع أولاً، ثم طبّق الخصم حسب نوعه، ثم احمِ النتيجة من السالب.",icon:"fa-cart-shopping",
+   exs:[{i:"cartTotal([{price:500,qty:2},{price:250,qty:4}], null)",o:"2000"},{i:"cartTotal([...], {type:'percent', value:10})",o:"1800"}],
+   code:"function cartTotal(items, coupon) {\n  // اكتب هنا\n  \n}",fn:"cartTotal",
+   tests:[{a:[[{price:500,qty:2},{price:250,qty:4}],null],e:2000},{a:[[{price:500,qty:2},{price:250,qty:4}],{type:"percent",value:10}],e:1800},{a:[[{price:500,qty:2},{price:250,qty:4}],{type:"fixed",value:500}],e:1500},{a:[[{price:300,qty:1}],{type:"fixed",value:5000}],e:0},{a:[[],null],e:0},{a:[[{price:333,qty:1}],{type:"percent",value:50}],e:167}]},
+
+{id:64,title:"مؤقّت بصيغة الساعة",diff:"سهل",xp:15,cat:"مشاريع",
+   concept:"لعرض مدة بالثواني كساعة رقمية: الساعات <code>Math.floor(s / 3600)</code>، الدقائق <code>Math.floor(s % 3600 / 60)</code>، الثواني <code>s % 60</code>. و<code>padStart(2, '0')</code> يضيف الصفر الناقص.",
+   desc:"اكتب دالة <strong>formatDuration</strong> تحوّل عدد الثواني إلى نص بصيغة <code>HH:MM:SS</code>",
+   hint:"قسّم الثواني إلى ساعات ودقائق وثوانٍ، ثم أضف صفراً لكل رقم من خانة واحدة.",icon:"fa-stopwatch",
+   exs:[{i:"formatDuration(3725)",o:"'01:02:05'"},{i:"formatDuration(59)",o:"'00:00:59'"}],
+   code:"function formatDuration(seconds) {\n  // اكتب هنا\n  \n}",fn:"formatDuration",
+   tests:[{a:[3725],e:"01:02:05"},{a:[59],e:"00:00:59"},{a:[0],e:"00:00:00"},{a:[86399],e:"23:59:59"},{a:[90000],e:"25:00:00"}]},
+
+{id:65,title:"توحيد أرقام الهواتف السودانية",diff:"متوسط",xp:30,cat:"مشاريع",
+   concept:"المستخدمون يكتبون الرقم بأشكال كثيرة: <code>0912345678</code> و<code>+249 91 234 5678</code> و<code>00249...</code>. قبل الحفظ نحذف المسافات والشرطات، ثم نتحقق بـ Regex ونحوّل الكل لصيغة واحدة دولية.",
+   desc:"اكتب دالة <strong>normalizePhone</strong> تقبل رقماً سودانياً يبدأ بـ <code>0</code> أو <code>+249</code> أو <code>249</code> أو <code>00249</code>، يليه 9 أرقام أولها <code>9</code> أو <code>1</code>. أعد الرقم بصيغة <code>+249XXXXXXXXX</code>، أو <code>null</code> إن كان غير صالح. تجاهل المسافات والشرطات.",
+   hint:"نظّف الرقم من المسافات والشرطات أولاً، ثم تحقق من شكله مرة واحدة.",icon:"fa-phone",
+   exs:[{i:"normalizePhone('0912345678')",o:"'+249912345678'"},{i:"normalizePhone('0812345678')",o:"null"}],
+   code:"function normalizePhone(str) {\n  // اكتب هنا\n  \n}",fn:"normalizePhone",
+   tests:[{a:["0912345678"],e:"+249912345678"},{a:["+249 91 234 5678"],e:"+249912345678"},{a:["00249123456789"],e:"+249123456789"},{a:["249-912-345-678"],e:"+249912345678"},{a:["0812345678"],e:null},{a:["091234567"],e:null},{a:["09123456789"],e:null}]},
+
+{id:66,title:"تقسيم النتائج لصفحات",diff:"متوسط",xp:25,cat:"مشاريع",
+   concept:"<strong>Pagination</strong>: بدل عرض 1000 منتج دفعة واحدة نعرض صفحة صفحة. الصفحة رقم p بحجم size تبدأ من الموضع <code>(p - 1) * size</code>.",
+   desc:"اكتب دالة <strong>paginate</strong> تستقبل مصفوفة ورقم الصفحة (يبدأ من 1) وحجمها، وتعيد كائناً بهذه المفاتيح بهذا الترتيب: <code>{data, page, totalPages, hasNext, hasPrev}</code>. المصفوفة الفارغة لها صفحة واحدة.",
+   hint:"احسب عدد الصفحات، ثم موضع بداية الصفحة المطلوبة، ثم قصّ البيانات.",icon:"fa-file-lines",
+   exs:[{i:"paginate([1,2,3,4,5,6,7], 1, 3)",o:"{data:[1,2,3], page:1, totalPages:3, hasNext:true, hasPrev:false}"}],
+   code:"function paginate(items, page, size) {\n  // أعد: { data, page, totalPages, hasNext, hasPrev }\n  \n}",fn:"paginate",
+   tests:[{a:[[1,2,3,4,5,6,7],1,3],e:{data:[1,2,3],page:1,totalPages:3,hasNext:true,hasPrev:false}},{a:[[1,2,3,4,5,6,7],3,3],e:{data:[7],page:3,totalPages:3,hasNext:false,hasPrev:true}},{a:[[1,2,3,4,5,6],2,3],e:{data:[4,5,6],page:2,totalPages:2,hasNext:false,hasPrev:true}},{a:[[],1,5],e:{data:[],page:1,totalPages:1,hasNext:false,hasPrev:false}}]},
+
+{id:67,title:"ترتيب المتصدرين مع التعادل",diff:"صعب",xp:35,cat:"مشاريع",
+   concept:"في لوحات المتصدرين، اللاعبون المتساوون في النقاط يأخذون <strong>نفس المركز</strong>، والمركز التالي يقفز: 1، 2، 2، 4. هذا يسمى Competition Ranking.",
+   desc:"اكتب دالة <strong>rankPlayers</strong> تستقبل مصفوفة <code>{name, xp}</code> وتعيد مصفوفة جديدة مرتبة تنازلياً حسب xp (وعند التساوي أبجدياً حسب الاسم)، وكل عنصر <code>{name, xp, rank}</code>. لا تعدّل المصفوفة الأصلية.",
+   hint:"رتّب أولاً، ثم امشِ على القائمة: إذا تساوت النقاط مع السابق خذ مركزه، وإلا فمركزك = موضعك + 1.",icon:"fa-ranking-star",
+   exs:[{i:"rankPlayers([{name:'Ali',xp:50},{name:'Sara',xp:80},{name:'Omar',xp:50}])",o:"[{Sara,80,rank:1},{Ali,50,rank:2},{Omar,50,rank:2}]"}],
+   code:"function rankPlayers(players) {\n  // اكتب هنا\n  \n}",fn:"rankPlayers",
+   tests:[{a:[[{name:"Ali",xp:50},{name:"Sara",xp:80},{name:"Omar",xp:50},{name:"Huda",xp:20}]],e:[{name:"Sara",xp:80,rank:1},{name:"Ali",xp:50,rank:2},{name:"Omar",xp:50,rank:2},{name:"Huda",xp:20,rank:4}]},{a:[[{name:"Zain",xp:10},{name:"Amir",xp:10},{name:"Mona",xp:10}]],e:[{name:"Amir",xp:10,rank:1},{name:"Mona",xp:10,rank:1},{name:"Zain",xp:10,rank:1}]},{a:[[]],e:[]}]},
+
+{id:68,title:"ما الذي تغيّر؟",diff:"متوسط",xp:25,cat:"مشاريع",
+   concept:"قبل حفظ إعدادات المستخدم نقارن النسخة القديمة بالجديدة لنعرف ماذا تغيّر بالضبط. <code>Object.keys</code> يعطي المفاتيح، و<code>in</code> يتحقق من وجود مفتاح.",
+   desc:"اكتب دالة <strong>diffObjects</strong> تقارن كائنين وتعيد <code>{added, removed, changed}</code>: المفاتيح الجديدة في الثاني، والمحذوفة منه، والموجودة في الاثنين بقيمة مختلفة. كل قائمة مرتبة أبجدياً.",
+   hint:"المفاتيح الجديدة في الثاني فقط، والمحذوفة في الأول فقط، والمتغيّرة في الاثنين بقيمة مختلفة.",icon:"fa-code-compare",
+   exs:[{i:"diffObjects({x:1,y:2,z:3}, {x:1,y:5,w:0})",o:"{added:['w'], removed:['z'], changed:['y']}"}],
+   code:"function diffObjects(before, after) {\n  // اكتب هنا\n  \n}",fn:"diffObjects",
+   tests:[{a:[{x:1,y:2,z:3},{x:1,y:5,w:0}],e:{added:["w"],removed:["z"],changed:["y"]}},{a:[{},{}],e:{added:[],removed:[],changed:[]}},{a:[{theme:"dark",lang:"ar"},{lang:"en",theme:"dark",font:"kufi",size:16}],e:{added:["font","size"],removed:[],changed:["lang"]}}]},
+
+{id:69,title:"موجّه الروابط Router",diff:"صعب",xp:40,cat:"مشاريع",
+   concept:"كل تطبيق ويب فيه <strong>Router</strong> يطابق الرابط مع نمط مثل <code>/user/:id</code> ويستخرج المتغيرات. الجزء الذي يبدأ بـ <code>:</code> متغير، والباقي يجب أن يطابق حرفياً.",
+   desc:"اكتب دالة <strong>matchRoute</strong> تستقبل نمطاً ورابطاً، وتعيد كائن المتغيرات إذا تطابقا، أو <code>null</code>. النمط بدون متغيرات يعيد <code>{}</code> عند التطابق.",
+   hint:"قسّم النمط والرابط على /. إذا اختلف عدد الأجزاء فلا تطابق.",icon:"fa-route",
+   exs:[{i:"matchRoute('/user/:id/posts/:pid', '/user/7/posts/99')",o:"{id:'7', pid:'99'}"},{i:"matchRoute('/user/:id', '/users/42')",o:"null"}],
+   code:"function matchRoute(pattern, path) {\n  // اكتب هنا\n  \n}",fn:"matchRoute",
+   tests:[{a:["/user/:id","/user/42"],e:{id:"42"}},{a:["/user/:id/posts/:pid","/user/7/posts/99"],e:{id:"7",pid:"99"}},{a:["/user/:id","/users/42"],e:null},{a:["/about","/about"],e:{}},{a:["/user/:id","/user/42/edit"],e:null}]},
+
+{id:70,title:"مخزن الحالة (Mini Redux)",diff:"صعب",xp:45,cat:"مشاريع",
+   concept:"<strong>Redux</strong> يحفظ حالة التطبيق في مكان واحد. لا تُعدَّل الحالة مباشرة؛ بل نرسل <code>action</code> ودالة <code>reducer</code> تحسب الحالة الجديدة، ثم نُبلغ كل المشتركين.",
+   desc:"اكتب دالة <strong>createStore(reducer, initialState)</strong> تعيد كائناً فيه: <code>getState()</code>، و<code>dispatch(action)</code> التي تحدّث الحالة بـ <code>reducer(state, action)</code> وتستدعي كل المشتركين، و<code>subscribe(fn)</code> التي تعيد دالة لإلغاء الاشتراك.",
+   hint:"احفظ الحالة وقائمة المشتركين داخل الدالة (closure)، وأعد كائناً يتحكم بهما.",icon:"fa-database",
+   exs:[{i:"const s = createStore(counter, 0); s.dispatch({type:'inc'})",o:"s.getState() → 1"}],
+   code:"function createStore(reducer, initialState) {\n  // اكتب هنا\n  \n}",fn:"createStore",
+   customCheck:(r,a)=>{const red=(s,x)=>x.type==='inc'?s+1:x.type==='add'?s+x.by:s;const st=r(red,0);let calls=0;const un=st.subscribe(()=>calls++);st.dispatch({type:'inc'});st.dispatch({type:'add',by:5});if(st.getState()!==6||calls!==2)return false;un();st.dispatch({type:'inc'});return st.getState()===7&&calls===2;},
+   customCheckDesc:"dispatch يحدّث الحالة ويُبلغ المشتركين، وإلغاء الاشتراك يعمل",
+   tests:[{a:[],e:null}]},
+
+{id:71,title:"ساعة الذروة",diff:"متوسط",xp:25,cat:"مشاريع",
+   concept:"صاحب المطعم يريد أن يعرف أكثر ساعة تصل فيها الطلبات ليجهّز العمال. نعدّ الطلبات في كل ساعة بكائن <code>{ساعة: عدد}</code> ثم نختار الأكبر.",
+   desc:"اكتب دالة <strong>busiestHour</strong> تستقبل أوقات الطلبات بصيغة <code>'HH:MM'</code> وتعيد الساعة الأكثر طلبات كنص من رقمين. عند التساوي أعد الساعة الأبكر.",
+   hint:"خذ الساعة من كل وقت (أول رقمين)، وعدّ كم مرة ظهرت كل ساعة.",icon:"fa-clock",
+   exs:[{i:"busiestHour(['08:15','08:40','13:05','08:59','13:30'])",o:"'08'"}],
+   code:"function busiestHour(times) {\n  // اكتب هنا\n  \n}",fn:"busiestHour",
+   tests:[{a:[["08:15","08:40","13:05","08:59","13:30"]],e:"08"},{a:[["10:00","09:30","10:15","09:45"]],e:"09"},{a:[["23:59"]],e:"23"},{a:[["19:00","20:10","19:30","20:45","20:05"]],e:"20"}]},
+
+{id:72,title:"قارئ ملفات CSV",diff:"صعب",xp:50,cat:"مشاريع",
+   concept:"ملفات <strong>CSV</strong> (من Excel) تفصل الأعمدة بفاصلة. لكن الحقل قد يحتوي فاصلة فيُحاط بعلامتي تنصيص <code>\"...\"</code>، والتنصيص داخله يُكتب مضاعفاً <code>\"\"</code>. لذلك <code>split(',')</code> وحده لا يكفي: نحتاج قراءة حرفاً حرفاً.",
+   desc:"اكتب دالة <strong>parseCSV</strong> تقرأ نص CSV: السطر الأول عناوين الأعمدة، وكل سطر بعده يصبح كائناً. ادعم الحقول بين علامتي تنصيص والتنصيص المضاعف. تجاهل الأسطر الفارغة.",
+   hint:"امشِ على النص حرفاً حرفاً، وتذكّر هل أنت داخل علامتي تنصيص أم لا.",icon:"fa-file-csv",
+   exs:[{i:"parseCSV('name,city\\nSara,\"Port Sudan, Red Sea\"')",o:"[{name:'Sara', city:'Port Sudan, Red Sea'}]"}],
+   code:"function parseCSV(text) {\n  // اكتب هنا\n  \n}",fn:"parseCSV",
+   tests:[{a:["name,city\nAli,Khartoum\nSara,\"Port Sudan, Red Sea\""],e:[{name:"Ali",city:"Khartoum"},{name:"Sara",city:"Port Sudan, Red Sea"}]},{a:["a,b\n1,\"say \"\"hi\"\"\""],e:[{a:"1",b:"say \"hi\""}]},{a:["x"],e:[]},{a:["id,qty\n1,5\n\n2,3\n"],e:[{id:"1",qty:"5"},{id:"2",qty:"3"}]}]},
+
 {id:55,title:"ماذا بعد؟ طريقك للاحتراف",diff:"خاص",xp:100,cat:"🎓 إتمام",
   type:"final",
   icon:"fa-trophy",
@@ -625,7 +716,9 @@ const PATHS = [
   {id:6,title:"OOP & Classes",icon:"class",color:"#FF6B9D",bg:"rgba(255,107,157,.15)",cat:"OOP",locked:false,
    desc:"Classes، Inheritance، Private Fields، Generator"},
   {id:7,title:"النصوص و Regex",icon:"/re/",color:"#44BBA4",bg:"rgba(68,187,164,.15)",cat:"نصوص",locked:false,
-   desc:"split/join، تحويل النصوص، والتعابير النمطية Regex"}
+   desc:"split/join، تحويل النصوص، والتعابير النمطية Regex"},
+  {id:8,title:"مشاريع من الواقع",icon:"app",color:"#F0954A",bg:"rgba(240,149,74,.15)",cat:"مشاريع",locked:false,
+   desc:"تحديات من تطبيقات حقيقية: الجنيه، الهواتف، السلة، الروابط، Redux و CSV"}
 ];
 
 const BADGES = [
@@ -653,6 +746,14 @@ function realChallenges(){ return CHALLENGES.filter(c=>c.type!=='final'); }
 // كل درس: title, body (HTML), example (كود يُفتح في الملعب)
 // ══════════════════════════════════════
 const LESSONS = {
+  "مشاريع":[
+    {title:"فكّر في الحالات الحدّية",
+     body:"<p>الكود الذي يعمل مع المثال الأول ليس كافياً. التطبيقات الحقيقية تستقبل قوائم فارغة، وأرقاماً صفرية، وقيماً <code>null</code>، ومدخلات غريبة من المستخدمين.</p><p>قبل أن تكتب، اسأل: ماذا لو كانت القائمة فارغة؟ ماذا لو تجاوز الخصم السعر؟ ماذا لو تساوى لاعبان؟ ثم اكتب الحل ليعالجها.</p>",
+     example:"function average(nums) {\n  if (nums.length === 0) return 0; // حالة حدّية\n  return nums.reduce((a, b) => a + b, 0) / nums.length;\n}\nconsole.log(average([4, 8, 6]));\nconsole.log(average([]));\n\nconst coupon = null;\nconsole.log(coupon?.value ?? 'لا يوجد كوبون');"},
+    {title:"نظّف المدخلات ثم تحقّق منها",
+     body:"<p>المستخدم يكتب <code>' 0912-345 678 '</code> وأنت تريد <code>'+249912345678'</code>. القاعدة: <strong>نظّف</strong> أولاً (احذف المسافات والرموز)، ثم <strong>تحقّق</strong> بقاعدة واحدة واضحة، ثم <strong>وحّد</strong> الصيغة قبل الحفظ.</p><p>هكذا تبقى قاعدة البيانات نظيفة، ويجد البحث كل الأرقام مهما كُتبت.</p>",
+     example:"const raw = ' 0912-345 678 ';\nconst clean = raw.replace(/[\\s-]/g, '');\nconsole.log(clean);\nconsole.log(/^0[19]\\d{8}$/.test(clean));\nconsole.log('+249' + clean.slice(1));"}
+  ],
   "أساسي":[
     {title:"المتغيرات والأنواع",
      body:"<p>نخزّن البيانات في <strong>متغيرات</strong>. استخدم <code>const</code> افتراضياً، و<code>let</code> فقط إذا كانت القيمة ستتغير. تجنّب <code>var</code>.</p><p>أنواع القيم الأساسية: <code>number</code>، <code>string</code>، <code>boolean</code>، <code>null</code>، <code>undefined</code>، و<code>object</code>. المعامل <code>typeof</code> يكشف النوع.</p>",
