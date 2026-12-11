@@ -1617,12 +1617,8 @@ window._fbReady=true;
     </button>
   </div>
   <div id="tab-hint" class="tbc">
-      <div class="hint-box">
-        <div class="hint-ttl"><i class="fa-solid fa-lightbulb"></i> تلميح</div>
-        <div class="hint-txt" id="det-hint"></div>
-      </div>
-      <div class="ex-ttl"><i class="fa-solid fa-thumbtack" style="color:var(--gold)"></i> مثال</div>
-      <div id="det-exs2"></div>
+      <div id="det-hint"></div>
+      <div id="det-exs2" style="display:none"></div>
       <div id="det-pro"></div>
       <br>
       <button class="gbtn" onclick="switchTabById('code')">
@@ -2107,6 +2103,7 @@ window._fbReady=true;
 <div id="toast"></div>
 </div>
 <script src="challenges.js"></script>
+<script src="hints.js"></script>
 <script src="pro-content.js"></script>
 <script src="pro-packs.js"></script>
 <script src="pro.js"></script>
@@ -2493,14 +2490,15 @@ function openChallenge(id){
   if(!CNPro.canOpen(c)){ CNPro.paywall('challenge'); return; }
   curChallenge = c;
 
-  document.getElementById('det-hdr').textContent = c.title;
+  { const real=CHALLENGES.filter(x=>x.type!=='final'); const n=real.findIndex(x=>x.id===c.id)+1;
+    document.getElementById('det-hdr').textContent = c.pro ? 'تحدي برو' : c.type==='final' ? 'الخاتمة' : 'تحدي '+n+' من '+real.length; }
   document.getElementById('det-ttl').textContent = c.title;
   document.getElementById('det-diff').className='diff '+(c.type==='final'?'diff-sp':diffClass(c.diff));
   document.getElementById('det-diff').textContent=c.diff;
   document.getElementById('det-xp').textContent=c.pro?'برو':'+'+c.xp+' XP';
   document.getElementById('det-cat').textContent=c.cat;
   document.getElementById('det-desc').innerHTML=c.desc;
-  document.getElementById('det-hint').innerHTML=c.hint.replace(/\n/g,'<br>');
+  CNHints.render(c);
   const cb=document.getElementById('det-concept');
   const cbBox=document.getElementById('det-concept-box');
   if(c.concept){cb.innerHTML=c.concept;cbBox.style.display='';}

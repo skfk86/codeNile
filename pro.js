@@ -80,8 +80,7 @@ function paintSolution(c){
 function showSolution(){
   var c=curChallenge;if(!c||solutionState(c)!=='open')return;
   var code=c.pro?c.sol:BASE_SOLUTIONS[c.id];
-  var steps=c.explain?'<ol class="pro-steps">'+c.explain.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ol>':'';
-  el('sol-body').innerHTML=code?steps+'<pre class="pro-code" dir="ltr">'+esc(code)+'</pre>':'<div class="pro-note">لا يتوفر حل نموذجي لهذا التحدي بعد.</div>';
+  el('sol-body').innerHTML=CNHints.solutionHTML(c,code,c.explain);
   var b=el('sol-btn');if(b)b.style.display='none';
 }
 function onOpen(c){

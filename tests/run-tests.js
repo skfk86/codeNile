@@ -115,6 +115,22 @@ function runInWorker(code, ch, extra = {}) {
     ok(r.results && r.results.every(x => x.passed), `دفعة #${c.id} الحل ينجح`);
   }
 
+  section('التلميحات المتدرجة والحلول النموذجية (hints.js)');
+  const HINTS = new Function(fs.readFileSync(path.join(ROOT, 'hints.js'), 'utf8') + ';return HINTS;')();
+  for (const c of real) {
+    const d = HINTS[c.id];
+    ok(!!d, `#${c.id} له تلميحات في hints.js`);
+    if (!d) continue;
+    ok(Array.isArray(d.h) && d.h.length === 3, `#${c.id} له 3 تلميحات متدرجة`);
+    ok(d.h[2] && d.h[2].includes('___'), `#${c.id} التلميح الثالث هيكل فيه فراغات`);
+    ok(Array.isArray(d.ex) && d.ex.length > 0, `#${c.id} الحل النموذجي له شرح`);
+    const r = await runInWorker(d.sol, c);
+    ok(r.results && r.results.every(x => x.passed), `#${c.id} الحل النموذجي في hints.js ينجح`);
+    const sk = await runInWorker(d.h[2].replace(/___/g, 'undefined'), c);
+    ok(!(sk.results && sk.results.every(x => x.passed)), `#${c.id} هيكل التلميح لا ينجح وحده (لا يكشف الحل)`);
+  }
+  ok(/<script src="hints\.js"><\/script>/.test(html), 'index.html يحمّل hints.js');
+
   section('الـ Sandbox');
   const c1 = real[0];
   let r = await runInWorker('function getType( {', c1);
