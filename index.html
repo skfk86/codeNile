@@ -1203,6 +1203,16 @@ button,input,textarea,select{font-family:var(--ff)}
 #toast .cn-ic{color:inherit}
 .gbtn .cn-ic,.db-btn .cn-ic,.btn-sub .cn-ic{color:inherit}
 
+
+/* Daily screen: one edge gutter (the .sc padding), Nile palette */
+#s-daily .streak-card,#s-daily .daily-hero,#s-daily .hist-item{margin-inline:0}
+#s-daily .streak-card{margin-top:2px;background:linear-gradient(135deg,#13222D,#163A44 60%,#13222D)}
+#s-daily .daily-hero{background:radial-gradient(120% 140% at 100% 0%,#1C5C63 0%,#0F3A40 45%,#0C2A33 100%);
+  border:0;box-shadow:var(--shadow);padding:20px 18px}
+#s-daily .dh-ttl{font-family:var(--fh);font-size:19px;line-height:1.45;margin:6px 0 10px}
+#s-daily .dh-desc{color:rgba(238,244,247,.78);font-size:14px;line-height:1.85}
+#s-daily .dl-sec{margin:22px 2px 10px;font-size:15px}
+#s-daily .hist-item{margin-bottom:8px;padding:12px 14px}
 /* Toast */
 #toast{background:var(--text)!important;color:var(--bg)!important;font-weight:600;border-radius:999px!important}
 </style>
@@ -1716,9 +1726,7 @@ window._fbReady=true;
   <div class="sc">
     <div class="streak-card" id="streak-card"></div>
     <div class="daily-hero" id="daily-hero"></div>
-    <div style="font-size:14px;font-weight:800;margin-bottom:10px;display:flex;align-items:center;gap:7px">
-      <i class="fa-solid fa-clock-rotate-left" style="color:var(--text2)"></i> سجل التحديات
-    </div>
+    <div class="sec-ttl dl-sec"><i class="fa-solid fa-clock-rotate-left" style="color:var(--gold)"></i> آخر 7 أيام</div>
     <div id="daily-hist"></div>
   </div>
   <div id="bnav-daily"></div>
@@ -3217,9 +3225,7 @@ function renderDaily(){
     </div>`);
   }
   document.getElementById('daily-hist').innerHTML=
-    `<div style="font-size:12px;font-weight:700;color:var(--text2);padding:0 0 8px">
-       <i class="fa-solid fa-clock-rotate-left" style="color:var(--gold)"></i> السجل — آخر 7 أيام
-     </div>`+histItems.join('');
+    histItems.join('');
 }
 
 function startDailyChallenge(challengeId, dateKey, bonusXP){
@@ -3836,19 +3842,62 @@ function init(){
 init();
 
 // ── Android Back Button ──
+// زر الرجوع في أندرويد: يغلق النوافذ المفتوحة أولاً، ثم يرجع للشاشة السابقة،
+// وفي الرئيسية يحتاج ضغطتين للخروج.
 const _navStack=[];
 const _go_orig=go;
+const _DETAIL_FAMILY=['detail','result','fail'];
+let _detailFrom='challenges';
+let _exitArmed=0;
 window.go=function(screen){
-  if(screen!=='back') _navStack.push(currentScreen||'home');
+  const from=currentScreen;
+  if(screen && screen!==from){
+    if(screen==='detail' && !_DETAIL_FAMILY.includes(from)) _detailFrom=from||'challenges';
+    if(!_DETAIL_FAMILY.includes(from) && from){ _navStack.push(from); if(_navStack.length>30) _navStack.shift(); }
+  }
   _go_orig(screen);
 };
-window.addEventListener('popstate',function(){
-  const prev=_navStack.pop();
-  if(prev && prev!==currentScreen) _go_orig(prev);
-  else if(!prev) _go_orig('home');
-  history.pushState(null,'',location.href);
-});
-history.pushState(null,'',location.href);
+function _visible(id){
+  const e=document.getElementById(id);
+  return !!e && getComputedStyle(e).display!=='none' && e.offsetParent!==null;
+}
+function cnHandleBack(){
+  // 1) النوافذ والقوائم المفتوحة
+  const cert=document.getElementById('_cert'); if(cert){ cert.remove(); return 'closed'; }
+  const cm=document.getElementById('_cm'); if(cm){ cm.remove(); return 'closed'; }
+  if(_visible('paywall')){ const x=document.querySelector('#paywall [data-pw="close"]'); if(x) x.click(); else document.getElementById('paywall').style.display='none'; return 'closed'; }
+  if(_visible('ai-sheet')){ if(window.CNAI&&CNAI.close) CNAI.close(); else document.getElementById('ai-sheet').style.display='none'; return 'closed'; }
+  if(document.getElementById('del-modal')?.classList.contains('on')){ closeDelModal(); return 'closed'; }
+  if(document.getElementById('sb')?.classList.contains('on')){ closeSB(); return 'closed'; }
+
+  // 2) الشاشات
+  const cur=(document.querySelector('#app .scr.on')||{}).id||'';
+  const scr=cur.replace(/^s-/,'');
+  if(['splash','auth','onboard'].includes(scr)) return _exitApp();
+  if(scr==='home'){
+    if(Date.now()-_exitArmed<2000) return _exitApp();
+    _exitArmed=Date.now(); toast('اضغط رجوع مرة أخرى للخروج'); return 'armed';
+  }
+  if(scr==='fail'){ goBackToCode(); return 'back'; }
+  if(_DETAIL_FAMILY.includes(scr)){ _navStack.length=Math.max(0,_navStack.lastIndexOf(_detailFrom)); _go_orig(_detailFrom); return 'back'; }
+  if(scr==='lessons'){ _go_orig('paths'); return 'back'; }
+  let prev;
+  while((prev=_navStack.pop())!==undefined){
+    if(prev!==scr && !_DETAIL_FAMILY.includes(prev) && document.getElementById('s-'+prev)) break;
+  }
+  _go_orig(prev||'home');
+  return 'back';
+}
+function _exitApp(){
+  const App=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;
+  if(App&&App.exitApp) App.exitApp(); else if(App&&App.minimizeApp) App.minimizeApp();
+  return 'exit';
+}
+window.cnHandleBack=cnHandleBack;
+(function(){
+  const App=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;
+  if(App&&App.addListener) App.addListener('backButton',()=>{ cnHandleBack(); });
+})();
 
 // ── Offline Detection ──
 window.addEventListener('offline',()=>toast('📡 لا يوجد اتصال بالإنترنت'));
