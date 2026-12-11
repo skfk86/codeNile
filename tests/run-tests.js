@@ -48,7 +48,7 @@ function runInWorker(code, ch, extra = {}) {
     ok(!fns[c.fn], `#${c.id} اسم الدالة ${c.fn} غير مكرر (مكرر مع #${fns[c.fn]})`); fns[c.fn] = c.id;
     ok(new RegExp('\\b' + c.fn + '\\b').test(c.code), `#${c.id} الكود المبدئي يحتوي ${c.fn}`);
   }
-  for (const p of PATHS) {
+  for (const p of PATHS.filter(p => !p.locked)) {
     ok(real.some(c => c.cat === p.cat), `المسار ${p.title} فيه تحديات`);
     ok(Array.isArray(LESSONS[p.cat]) && LESSONS[p.cat].length >= 2, `المسار ${p.title} فيه دروس`);
     for (const l of LESSONS[p.cat] || []) {

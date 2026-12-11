@@ -718,7 +718,9 @@ const PATHS = [
   {id:7,title:"النصوص و Regex",icon:"/re/",color:"#44BBA4",bg:"rgba(68,187,164,.15)",cat:"نصوص",locked:false,
    desc:"split/join، تحويل النصوص، والتعابير النمطية Regex"},
   {id:8,title:"مشاريع من الواقع",icon:"app",color:"#F0954A",bg:"rgba(240,149,74,.15)",cat:"مشاريع",locked:false,
-   desc:"تحديات من تطبيقات حقيقية: الجنيه، الهواتف، السلة، الروابط، Redux و CSV"}
+   desc:"تحديات من تطبيقات حقيقية: الجنيه، الهواتف، السلة، الروابط، Redux و CSV"},
+  {id:9,title:"بايثون",icon:"Py",color:"#5AA9E6",bg:"rgba(90,169,230,.15)",cat:"بايثون",locked:true,
+   desc:"تحديات بلغة Python — قريباً"}
 ];
 
 const BADGES = [
