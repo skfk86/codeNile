@@ -1228,6 +1228,58 @@ button,input,textarea,select{font-family:var(--ff)}
 .ni:active .ni-pip{background:rgba(160,200,220,.10)}
 .ni:focus-visible{outline:none}.ni:focus-visible .ni-pip{outline:2px solid var(--gold);outline-offset:2px}
 .ni-bar{display:none}
+
+/* ── Editors: fixed LTR + Arabic strings isolated so they never flip the code around them ── */
+.CodeMirror,.CodeMirror *{direction:ltr}
+.CodeMirror{text-align:left}
+.CodeMirror .cm-string,.CodeMirror .cm-comment,.CodeMirror .cm-string-2{unicode-bidi:isolate}
+.CodeMirror-focused,.CodeMirror :focus,.CodeMirror :focus-visible{outline:none!important}
+.CodeMirror .cm-comment{font-style:normal}
+.cm-err-line{background:rgba(227,93,126,.18)!important}
+
+/* شريط رموز البرمجة */
+.cn-keys{flex-shrink:0;display:flex;gap:6px;overflow-x:auto;padding:8px 2px;margin:0 0 4px;scrollbar-width:none;direction:ltr;
+  -webkit-overflow-scrolling:touch}
+.cn-keys::-webkit-scrollbar{display:none}
+.cn-keys button{flex:0 0 auto;min-width:40px;height:36px;padding:0 11px;border-radius:10px;border:1px solid var(--border2);
+  background:var(--bg2);color:var(--text);font-family:'JetBrains Mono',ui-monospace,monospace;font-size:14px;font-weight:600;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;user-select:none}
+.cn-keys button:active{background:var(--bg4);border-color:var(--gold);color:var(--gold)}
+
+/* ── Playground ── */
+#s-playground .pg-body{flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto;padding:10px 14px calc(var(--nav) + 10px)}
+html[data-kb] #s-playground .pg-body{padding-bottom:8px}
+.pg-ex{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;padding-bottom:8px;flex-shrink:0}
+.pg-ex::-webkit-scrollbar{display:none}
+.pg-ex-l{font-size:12px;color:var(--text3);flex-shrink:0}
+.pg-ex button{flex:0 0 auto;padding:6px 12px;border-radius:999px;border:1px solid rgba(163,145,240,.35);background:rgba(163,145,240,.08);
+  color:var(--purple);font-family:var(--ff);font-size:12.5px;font-weight:600;cursor:pointer}
+#pg-ed-wrap{--pg-fs:15px;flex-shrink:0;border-radius:14px;overflow:hidden;border:1px solid var(--border2);background:#0A131A}
+#pg-ed-wrap .CodeMirror{height:min(46vh,420px);min-height:220px;font-size:var(--pg-fs);line-height:1.6}
+html[data-kb] #pg-ed-wrap .CodeMirror{height:34vh;min-height:150px}
+#pg-ed-wrap .CodeMirror-scroll{min-height:0}
+.pg-actions{display:flex;gap:8px;margin:2px 0 12px;flex-shrink:0}
+.pg-run{flex:1;margin:0}
+.pg-ic{width:50px;flex:0 0 50px;padding:0;display:flex;align-items:center;justify-content:center;font-size:15px}
+.pg-console{border:1px solid var(--border);border-radius:14px;background:#0A131A;overflow:hidden;flex-shrink:0}
+.pg-con-hd{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--border);font-size:12.5px;color:var(--text2);font-weight:600}
+.pg-con-hd span:first-child{flex:1}.pg-con-hd i{color:var(--green)}
+.pg-con-hd button{background:none;border:0;color:var(--text3);font-size:14px;cursor:pointer;padding:2px 4px}
+.pg-ok{color:var(--green)}.pg-bad{color:var(--red)}
+.pg-out{max-height:38vh;min-height:90px;overflow-y:auto;padding:8px 0;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:1.6;text-align:left}
+.pg-line{display:flex;gap:10px;padding:3px 12px;color:#DCE6EC;border-bottom:1px solid rgba(160,200,220,.05)}
+.pg-ln{color:var(--text3);min-width:16px;text-align:right;user-select:none;font-size:11px;padding-top:2px}
+.pg-txt{white-space:pre-wrap;word-break:break-word;unicode-bidi:plaintext;flex:1}
+.pg-err{color:var(--red);background:rgba(227,93,126,.07)}.pg-warn{color:var(--orange)}
+.pg-line.pg-err[dir=rtl]{font-family:var(--ff);gap:8px;align-items:baseline;text-align:right}
+.pg-jump{display:block;width:calc(100% - 24px);margin:6px 12px;padding:8px 10px;text-align:right;border-radius:10px;border:1px dashed rgba(227,93,126,.5);
+  background:transparent;color:var(--text);font-family:var(--ff);font-size:13px;cursor:pointer}
+.pg-jump code{color:var(--gold);font-family:'JetBrains Mono',monospace}
+.pg-tip{padding:4px 12px 6px;font-family:var(--ff);font-size:13px;color:var(--text2);text-align:right}.pg-tip i{color:var(--gold)}
+.pg-empty{padding:10px 12px;color:var(--text3);font-family:var(--ff);font-size:13px;text-align:right;direction:rtl}
+
+/* إخفاء شريط التنقل أثناء الكتابة */
+html[data-kb] #bnav,html[data-kb] [id^="bnav-"]{display:none!important}
 /* Toast */
 #toast{background:var(--text)!important;color:var(--bg)!important;font-weight:600;border-radius:999px!important}
 </style>
@@ -1660,6 +1712,7 @@ window._fbReady=true;
         <textarea id="code-ed" spellcheck="false"></textarea>
       </div>
     </div>
+    <div class="cn-keys" id="det-keys"></div>
     <div style="font-size:12px;font-weight:700;color:var(--text2);margin-bottom:8px">
       <i class="fa-solid fa-terminal" style="color:var(--green)"></i> مخرجات الاختبارات
     </div>
@@ -1801,17 +1854,24 @@ window._fbReady=true;
 <!-- ════ PLAYGROUND ════ -->
 <div id="s-playground" class="scr">
   <div class="hdr">
-    <div class="hbtn" onclick="go('home')"><i class="fa-solid fa-chevron-right"></i></div>
-    <div class="hdr-title">🧪 الملعب الحر</div>
-    <div class="hbtn" onclick="pgReset()" title="مثال"><i class="fa-solid fa-rotate-left"></i></div>
+    <div class="hbtn" onclick="go('home')" aria-label="رجوع"><i class="fa-solid fa-chevron-right"></i></div>
+    <div class="hdr-title"><i class="fa-solid fa-flask" style="color:var(--purple)"></i> الملعب الحر</div>
+    <div class="hbtn" onclick="pgFont(1)" aria-label="تكبير الخط"><i class="fa-solid fa-text-height"></i></div>
   </div>
-  <div class="sc">
-    <div class="pg-ed-wrap"><textarea id="pg-ed" spellcheck="false" dir="ltr"></textarea></div>
-    <div style="display:flex;gap:8px;margin:10px 0">
-      <button class="gbtn" style="flex:2" onclick="pgRun()"><i class="fa-solid fa-play"></i> تشغيل</button>
-      <button class="btn-ol" style="flex:1" onclick="pgClear()"><i class="fa-solid fa-trash-can"></i> مسح</button>
+  <div class="pg-body">
+    <div class="pg-ex" id="pg-ex"></div>
+    <div class="pg-ed-wrap" id="pg-ed-wrap"><textarea id="pg-ed" spellcheck="false" dir="ltr" autocapitalize="off" autocorrect="off"></textarea></div>
+    <div class="cn-keys" id="pg-keys"></div>
+    <div class="pg-actions">
+      <button class="gbtn pg-run" onclick="pgRun()"><i class="fa-solid fa-play"></i> تشغيل</button>
+      <button class="btn-ol pg-ic" onclick="pgUndo()" aria-label="تراجع"><i class="fa-solid fa-rotate-left"></i></button>
+      <button class="btn-ol pg-ic" onclick="pgClear()" aria-label="مسح الكود"><i class="fa-solid fa-eraser"></i></button>
     </div>
-    <div class="out-box" id="pg-out"><div style="color:var(--text3)">اضغط ▶ تشغيل — الكود يُحفظ تلقائياً</div></div>
+    <div class="pg-console">
+      <div class="pg-con-hd"><span><i class="fa-solid fa-terminal"></i> المخرجات</span><span id="pg-meta"></span>
+        <button onclick="pgClearOut()" aria-label="مسح المخرجات"><i class="fa-solid fa-broom"></i></button></div>
+      <div class="pg-out" id="pg-out" dir="ltr"><div class="pg-empty">اضغط تشغيل لرؤية النتيجة. الكود يُحفظ تلقائياً.</div></div>
+    </div>
   </div>
   <div id="bnav-playground"></div>
 </div>
@@ -2066,17 +2126,14 @@ window._fbReady=true;
       <div class="sb-lb">تحدي اليوم</div>
       <div class="sb-badge">جديد</div>
     </div>
-    <div class="sb-item" onclick="go('paths');closeSB()">
-      <i class="sb-ic fa-solid fa-map"></i><div class="sb-lb">مسارات التعلم</div>
+    <div class="sb-item" onclick="go('badges');closeSB()">
+      <i class="sb-ic fa-solid fa-medal"></i><div class="sb-lb">الشارات</div>
     </div>
     <div class="sb-item" onclick="go('playground');closeSB()">
       <i class="sb-ic fa-solid fa-flask"></i><div class="sb-lb">الملعب الحر</div>
       <div class="sb-badge">جديد</div>
     </div>
     <div class="sb-div"></div>
-    <div class="sb-item" onclick="go('badges');closeSB()">
-      <i class="sb-ic fa-solid fa-medal"></i><div class="sb-lb">الشارات</div>
-    </div>
     <div class="sb-item" onclick="go('leaderboard');closeSB()">
       <i class="sb-ic fa-solid fa-ranking-star"></i><div class="sb-lb">لوحة المتصدرين</div>
     </div>
@@ -2337,7 +2394,7 @@ function go(screen){
   });
   // ارسم الشريط داخل الشاشة الظاهرة نفسها، وظلّل التبويب الأب للشاشات الفرعية
   const slot=el.querySelector('[id^="bnav-"]');
-  const tab={paths:'home',lessons:'home',playground:'home',about:'home',pro:'home',leaderboard:'profile'}[screen]||screen;
+  const tab={lessons:'paths',playground:'home',about:'home',pro:'home',leaderboard:'profile',badges:'profile'}[screen]||screen;
   document.querySelectorAll('[id^="bnav-"]').forEach(n=>{ if(n!==slot) n.innerHTML=''; });
   if(slot) buildBNavGeneric(tab, slot.id);
 }
@@ -2347,7 +2404,7 @@ function buildBNavGeneric(activeScreen, targetId){
     {ic:'<i class="fa-solid fa-house"></i>',lb:'الرئيسية',s:'home'},
     {ic:'<i class="fa-solid fa-code"></i>',lb:'التحديات',s:'challenges'},
     {ic:'<i class="fa-solid fa-bolt"></i>',lb:'اليوم',s:'daily'},
-    {ic:'<i class="fa-solid fa-medal"></i>',lb:'الشارات',s:'badges'},
+    {ic:'<i class="fa-solid fa-route"></i>',lb:'المسارات',s:'paths'},
     {ic:'<i class="fa-solid fa-user"></i>',lb:'ملفي',s:'profile'}
   ];
   const el=document.getElementById(targetId||'bnav-home');
@@ -2642,25 +2699,15 @@ function initEditor(code){
     setTimeout(()=>cmEditor.refresh(),50);
     return;
   }
-  cmEditor = CodeMirror.fromTextArea(ta, {
-    mode:'javascript',
-    theme:'material-darker',
-    lineNumbers:true,
-    matchBrackets:true,
-    autoCloseBrackets:true,
-    styleActiveLine:true,
-    indentUnit:2,
-    tabSize:2,
-    indentWithTabs:false,
-    lineWrapping:false,
-    direction:'ltr',
+  setTimeout(()=>cnMountKeys('det-keys',()=>cmEditor),0);
+  cmEditor = CodeMirror.fromTextArea(ta, cnEditorOptions({
     extraKeys:{
       'Tab': cm => cm.execCommand('indentMore'),
       'Shift-Tab': cm => cm.execCommand('indentLess'),
       'Ctrl-Enter': ()=>runCode(),
       'Cmd-Enter': ()=>runCode()
     }
-  });
+  }));
   cmEditor.setValue(code||'');
   cmEditor.setSize('100%','auto');
   cmEditor.clearHistory();
@@ -2743,10 +2790,16 @@ function _sbWorkerSrc(){
   '  warn:function(){logs.push("WARN: "+[].slice.call(arguments).map(fmt).join(" "));},',
   '  info:function(){logs.push([].slice.call(arguments).map(fmt).join(" "));}};',
   ' self.console=fc;',
+  ' var pend=0,_st=setTimeout,_si=setInterval,_ci=clearInterval,_ct=clearTimeout,seq=0,live={};',
+  ' var W={st:function(f,ms){var a=[].slice.call(arguments,2),k=++seq;pend++;live[k]=_st(function(){if(!(k in live))return;delete live[k];pend--;try{f.apply(null,a)}catch(e){logs.push("ERR: "+e.message)}},ms);return k;},',
+  '  ct:function(k){if(k in live){_ct(live[k]);delete live[k];pend--;}},',
+  '  si:function(f,ms){var k=++seq;pend++;live[k]=_si(function(){try{f()}catch(e){logs.push("ERR: "+e.message)}},ms);return k;},',
+  '  ci:function(k){if(k in live){_ci(live[k]);delete live[k];pend--;}}};',
   ' var fn;',
-  ' try{ fn=(new Function("console",code+"\\n;return (typeof "+fnName+" !== \\"undefined\\") ? "+fnName+" : undefined;"))(fc); }',
+  ' try{ fn=d.playground ? (new Function("console","setTimeout","setInterval","clearTimeout","clearInterval",code+"\\n;"))(fc,W.st,W.si,W.ct,W.ci)',
+  '   : (new Function("console",code+"\\n;return (typeof "+fnName+" !== \\"undefined\\") ? "+fnName+" : undefined;"))(fc); }',
   ' catch(ge){ if(d.playground&&!(ge instanceof SyntaxError)){ logs.push("ERR: "+ge.message); self.postMessage({logs:logs}); return; } self.postMessage({compileError:{message:ge.message,stack:String(ge.stack||""),lineNumber:ge.lineNumber||null,isSyntax:ge instanceof SyntaxError}}); return; }',
-  ' if(d.playground){ await new Promise(function(r){setTimeout(r,d.waitMs||0);}); self.postMessage({logs:logs}); return; }',
+  ' if(d.playground){ var t0=Date.now(); await new Promise(function(r){(function w(){ if(pend<=0||Date.now()-t0>(d.waitMs||0)) r(); else _st(w,15); })();}); _st(function(){self.postMessage({logs:logs});},0); return; }',
   ' if(typeof fn!=="function"){ self.postMessage({notFound:true}); return; }',
   ' var cc=null; if(d.ccSrc){ try{ cc=(0,eval)("("+d.ccSrc+")"); }catch(e){} }',
   ' var isClass=/^class[\\s{]/.test(Function.prototype.toString.call(fn));',
@@ -2813,7 +2866,7 @@ function sbRun(code, tests, fnName, customCheck, ccd, opts){
       resolve({fatalError:_escHTML((ev&&ev.message)||'خطأ غير معروف'), errType:'runtime', suggestion:'راجع الكود بعناية'});
     };
     w.postMessage({code:code, fnName:fnName, tests:_sbSerializeTests(tests),
-      ccSrc: customCheck ? String(customCheck) : null, playground:!!opts.playground, waitMs: opts.playground?1200:0});
+      ccSrc: customCheck ? String(customCheck) : null, playground:!!opts.playground, waitMs: opts.playground?3200:0});
   });
 }
 
@@ -4138,46 +4191,119 @@ setTimeout(cnSyncRemoteChallenges,1500);
 const PG_KEY='codenile_playground';
 let pgEditor=null;
 const PG_DEFAULT="// 🧪 الملعب الحر — اكتب أي كود JavaScript وشغّله\n// console.log يطبع النتيجة بالأسفل\n\nconst names = ['علي', 'سارة', 'محمد'];\nnames.forEach((n, i) => console.log(i + 1, n));\n\nconsole.log('المجموع:', [1, 2, 3].reduce((a, b) => a + b, 0));\n";
+const PG_EXAMPLES=[
+  {n:'مرحبا',c:"const name = 'سارة';\nconsole.log(`مرحباً يا ${name}!`);\n"},
+  {n:'حلقة',c:"for (let i = 1; i <= 5; i++) {\n  console.log('الدورة رقم', i);\n}\n"},
+  {n:'دالة',c:"function area(w, h) {\n  return w * h;\n}\n\nconsole.log(area(4, 5));\n"},
+  {n:'مصفوفات',c:"const prices = [500, 1200, 250, 800];\n\nconst total = prices.reduce((a, b) => a + b, 0);\nconst cheap = prices.filter(p => p < 600);\n\nconsole.log('المجموع:', total);\nconsole.log('الأرخص:', cheap);\n"},
+  {n:'كائنات',c:"const user = { name: 'علي', city: 'الخرطوم', xp: 340 };\n\nfor (const [key, value] of Object.entries(user)) {\n  console.log(key, '→', value);\n}\n"},
+  {n:'async',c:"const wait = ms => new Promise(r => setTimeout(r, ms));\n\nasync function main() {\n  console.log('بدأ...');\n  await wait(500);\n  console.log('انتهى بعد نصف ثانية');\n}\nmain();\n"}
+];
+const PG_FONT_KEY='codenile_pg_font';
+let pgFontSize=15;
+try{ pgFontSize=+localStorage.getItem(PG_FONT_KEY)||15; }catch(e){}
+
+// إعدادات CodeMirror المشتركة: اتجاه LTR ثابت، والتفاف الأسطر حتى لا ينزلق الكود يميناً ويساراً على الهاتف
+function cnEditorOptions(extra){
+  return Object.assign({mode:'javascript',theme:'material-darker',lineNumbers:true,matchBrackets:true,autoCloseBrackets:true,
+    styleActiveLine:true,indentUnit:2,tabSize:2,indentWithTabs:false,lineWrapping:true,direction:'ltr',
+    inputStyle:'contenteditable',spellcheck:false,autocorrect:false,autocapitalize:false,viewportMargin:Infinity},extra||{});
+}
+
+// شريط رموز البرمجة فوق الكيبورد: الرموز الصعبة على كيبورد الهاتف بضغطة واحدة
+const CN_KEYS=[
+  {k:'Tab',t:'  '},{k:'{ }',t:'{}',back:1},{k:'( )',t:'()',back:1},{k:'[ ]',t:'[]',back:1},
+  {k:';',t:';'},{k:'=',t:' = '},{k:'=>',t:' => '},{k:"' '",t:"''",back:1},{k:'` `',t:'``',back:1},
+  {k:'.',t:'.'},{k:',',t:', '},{k:'<',t:'<'},{k:'>',t:'>'},{k:'!',t:'!'},{k:'+',t:' + '},{k:'&&',t:' && '},{k:'||',t:' || '},
+  {k:'log',t:'console.log()',back:1},{k:'const',t:'const '},{k:'function',t:'function () {\n  \n}',back:9}
+];
+function cnMountKeys(boxId, getEd){
+  const box=document.getElementById(boxId); if(!box||box.dataset.on) return;
+  box.dataset.on='1';
+  box.innerHTML=CN_KEYS.map((x,i)=>`<button type="button" data-i="${i}" dir="ltr">${_escHTML(x.k)}</button>`).join('');
+  // mousedown/touchstart مع preventDefault حتى لا يُغلق الكيبورد عند الضغط
+  const press=e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    e.preventDefault();
+    const ed=getEd(); if(!ed) return;
+    const x=CN_KEYS[+b.dataset.i];
+    ed.focus(); ed.replaceSelection(x.t);
+    if(x.back){ const c=ed.getCursor(); ed.setCursor({line:c.line,ch:c.ch}); for(let i=0;i<x.back;i++) ed.execCommand('goCharLeft'); }
+    if(x.k==='function'){ /* ضع المؤشر عند اسم الدالة */ }
+  };
+  box.addEventListener('mousedown',press); box.addEventListener('touchstart',press,{passive:false});
+}
+
 function renderPlayground(){
   const ta=document.getElementById('pg-ed');
   let saved=null; try{ saved=localStorage.getItem(PG_KEY); }catch(e){}
+  const ex=document.getElementById('pg-ex');
+  if(ex && !ex.dataset.on){
+    ex.dataset.on='1';
+    ex.innerHTML='<span class="pg-ex-l">أمثلة:</span>'+PG_EXAMPLES.map((e,i)=>`<button onclick="pgExample(${i})">${e.n}</button>`).join('');
+  }
   if(!pgEditor){
     if(typeof CodeMirror!=='undefined'){
-      pgEditor=CodeMirror.fromTextArea(ta,{mode:'javascript',theme:'material-darker',lineNumbers:true,
-        matchBrackets:true,autoCloseBrackets:true,styleActiveLine:true,indentUnit:2,tabSize:2,direction:'ltr',
-        extraKeys:{'Tab':cm=>cm.execCommand('indentMore'),'Ctrl-Enter':()=>pgRun(),'Cmd-Enter':()=>pgRun()}});
-      pgEditor.setSize('100%','auto');
+      pgEditor=CodeMirror.fromTextArea(ta,cnEditorOptions({
+        extraKeys:{'Tab':cm=>cm.execCommand('indentMore'),'Shift-Tab':cm=>cm.execCommand('indentLess'),'Ctrl-Enter':()=>pgRun(),'Cmd-Enter':()=>pgRun()}}));
       pgEditor.on('change',()=>{ try{ localStorage.setItem(PG_KEY,pgEditor.getValue()); }catch(e){} });
     } else { ta.style.display='block'; }
     pgSet(window._pgPending||saved||PG_DEFAULT);
+    pgApplyFont();
   } else if(window._pgPending){ pgSet(window._pgPending); }
   window._pgPending=null;
+  cnMountKeys('pg-keys',()=>pgEditor);
   setTimeout(()=>pgEditor&&pgEditor.refresh(),60);
 }
-function pgSet(code){ if(pgEditor){ pgEditor.setValue(code); pgEditor.clearHistory(); } else document.getElementById('pg-ed').value=code; }
+function pgApplyFont(){
+  const w=document.getElementById('pg-ed-wrap'); if(w) w.style.setProperty('--pg-fs',pgFontSize+'px');
+  if(pgEditor) setTimeout(()=>pgEditor.refresh(),20);
+}
+function pgFont(){ pgFontSize=pgFontSize>=19?13:pgFontSize+2; try{localStorage.setItem(PG_FONT_KEY,pgFontSize)}catch(e){} pgApplyFont(); toast('حجم الخط: '+pgFontSize); }
+function pgExample(i){ pgSet(PG_EXAMPLES[i].c); pgRun(); }
+function pgSet(code){ if(pgEditor){ pgEditor.setValue(code); pgEditor.clearHistory(); pgEditor.setCursor(pgEditor.lineCount(),0); } else document.getElementById('pg-ed').value=code; }
 function pgGet(){ return pgEditor?pgEditor.getValue():document.getElementById('pg-ed').value; }
+function pgUndo(){ if(pgEditor) pgEditor.undo(); }
 function openInPlayground(code){ window._pgPending=code; go('playground'); }
+function pgClearOut(){ document.getElementById('pg-out').innerHTML='<div class="pg-empty">لا توجد مخرجات.</div>'; document.getElementById('pg-meta').textContent=''; }
+function pgGoLine(n){ if(!pgEditor) return; pgEditor.focus(); pgEditor.setCursor({line:n-1,ch:0}); pgEditor.addLineClass(n-1,'background','cm-err-line'); setTimeout(()=>pgEditor.removeLineClass(n-1,'background','cm-err-line'),1800); }
 async function pgRun(){
-  const out=document.getElementById('pg-out');
-  out.innerHTML='<div style="color:var(--text2)">⏳ جاري التشغيل...</div>';
+  const out=document.getElementById('pg-out'), meta=document.getElementById('pg-meta');
+  out.innerHTML='<div class="pg-empty">جاري التشغيل...</div>'; meta.textContent='';
   const t0=performance.now();
   const res=await sbRun(pgGet(),[],'__cn_pg__',null,null,{playground:true});
   const ms=Math.round(performance.now()-t0);
   let html='';
   if(res.fatalError){
-    if(res.errLine) html+=`<div class="ol oe">السطر ${res.errLine}: ${_escHTML(res.errLineContent||'')}</div>`;
-    html+=`<div class="ol oe">${res.errType==='syntax'?'🔴 خطأ نحوي:':'⚠️ خطأ:'} ${res.fatalError}</div>`;
-    if(res.suggestion) html+=`<div style="font-size:12px;color:var(--text2);margin-top:6px">💡 ${res.suggestion}</div>`;
+    html+=`<div class="pg-line pg-err" dir="rtl"><i class="fa-solid fa-circle-exclamation"></i> <span>${res.errType==='syntax'?'خطأ نحوي':'خطأ'}: ${res.fatalError}</span></div>`;
+    if(res.errLine) html+=`<button class="pg-jump" onclick="pgGoLine(${res.errLine})" dir="rtl">اذهب للسطر ${res.errLine}: <code dir="ltr">${_escHTML(res.errLineContent||'')}</code></button>`;
+    if(res.suggestion) html+=`<div class="pg-tip" dir="rtl"><i class="fa-solid fa-lightbulb"></i> ${res.suggestion}</div>`;
+    meta.innerHTML='<span class="pg-bad">فشل</span>';
   } else {
     const logs=res.logs||[];
-    html=logs.length?logs.map(l=>`<div class="ol ${l.indexOf('ERR:')===0?'oe':'op'}" style="white-space:pre-wrap;direction:ltr;text-align:left">${_escHTML(l)}</div>`).join('')
-      :'<div style="color:var(--text3)">لا توجد مخرجات — استخدم console.log()</div>';
+    html=logs.length?logs.map((l,i)=>{ const err=l.indexOf('ERR:')===0, warn=l.indexOf('WARN:')===0;
+        return `<div class="pg-line${err?' pg-err':warn?' pg-warn':''}"><span class="pg-ln">${i+1}</span><span class="pg-txt">${_escHTML(err?l.slice(5):warn?l.slice(6):l)}</span></div>`; }).join('')
+      :'<div class="pg-empty" dir="rtl">تم التشغيل بدون مخرجات. استخدم console.log() لطباعة النتائج.</div>';
+    meta.innerHTML=`<span class="pg-ok">${logs.length} سطر</span> · ${ms}ms`;
   }
-  html+=`<div style="font-size:10px;color:var(--text3);margin-top:8px;text-align:left">⏱ ${ms}ms</div>`;
   out.innerHTML=html;
+  out.scrollTop=0;
 }
-function pgClear(){ pgSet(''); document.getElementById('pg-out').innerHTML='<div style="color:var(--text3)">اضغط ▶ تشغيل</div>'; }
+function pgClear(){ pgSet(''); if(pgEditor) pgEditor.focus(); }
 function pgReset(){ pgSet(PG_DEFAULT); }
+
+// إخفاء شريط التنقل السفلي عند ظهور الكيبورد، حتى لا يأكل مساحة الكتابة
+(function(){
+  let maxH=window.innerHeight;
+  const check=()=>{
+    const h=window.visualViewport?window.visualViewport.height:window.innerHeight;
+    maxH=Math.max(maxH,window.innerHeight,h);
+    document.documentElement.toggleAttribute('data-kb', h<maxH*0.78);
+  };
+  if(window.visualViewport) window.visualViewport.addEventListener('resize',check);
+  window.addEventListener('resize',check);
+  window.addEventListener('orientationchange',()=>{ maxH=0; setTimeout(check,300); });
+})();
 
 // ══════════════════════════════════════
 // LESSONS — الدروس
