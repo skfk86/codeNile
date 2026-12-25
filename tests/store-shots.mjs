@@ -26,7 +26,8 @@ const SCENES = [
   { id: '05-paths', title: 'مسارات منظّمة ودروس', sub: 'من الأساسيات إلى Async و OOP ومشاريع الواقع', go: "go('paths')" },
   { id: '06-daily', title: 'تحدٍّ جديد كل يوم', sub: 'حافظ على سلسلتك وابنِ عادة البرمجة', go: "go('daily')" },
   { id: '07-league', title: 'نافس في الدوري الأسبوعي', sub: 'من البرونزي حتى الأسطوري', go: "go('leaderboard')", wait: 1800 },
-  { id: '08-playground', title: 'ملعب حر لتجاربك', sub: 'جرّب أي كود JavaScript بلا إنترنت', go: "go('playground');setTimeout(()=>pgRun(),400)", wait: 2400 },
+  { id: '08-pro', title: 'كود نايل برو', sub: 'تحضير للمقابلات البرمجية ومساعد ذكي', go: "go('pro')", wait: 1400 },
+  { id: '09-playground', title: 'ملعب حر لتجاربك', sub: 'جرّب أي كود JavaScript بلا إنترنت', go: "go('playground');setTimeout(()=>pgRun(),400)", wait: 2400 },
 ];
 
 const browser = await chromium.launch();

@@ -212,6 +212,17 @@ jobs:
           path: android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 30
 
+      - name: 🏷️ GitHub Release with the signed AAB (for the Play agent)
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VN="1.5.${{ github.run_number }}"
+          VC=$((100 + ${{ github.run_number }}))
+          cp android/app/build/outputs/bundle/release/app-release.aab "CodeNile-$VN.aab"
+          gh release create "v$VN" "CodeNile-$VN.aab" -R "${{ github.repository }}" \
+            --target "${{ github.sha }}" --title "CodeNile $VN ($VC)" --notes "versionCode $VC"
+
       - name: Upload APK
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
