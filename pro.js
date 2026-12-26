@@ -237,7 +237,7 @@ function homeCard(){
 }
 
 /* ---------- Google Play Billing ---------- */
-var store=null,ready=false,busy=false,syncFailed=false;
+var store=null,ready=false,busy=false,syncFailed=false,setupErr=null,slow=false;
 function C(){return window.CdvPurchase}
 function sync(){
   if(!store||!ready)return;
@@ -255,7 +255,13 @@ function initStore(){
     .verified(function(r){return r.finish()})   // finish() = acknowledge، وإلا تسترد Google المبلغ بعد 3 أيام
     .finished(sync).receiptUpdated(sync)
     .productUpdated(function(){PW.paint()});
-  store.initialize([GP]).then(function(errs){ready=true;syncFailed=!!(errs&&errs.length);sync();PW.paint()});
+  // إذا فشل تجهيز الدفع (مثلاً بلد الحساب لا يدعم الشراء من Google Play) تبقى المكتبة تعيد المحاولة
+  // ولا تنتهي initialize، فنعرض السبب بدل «جارٍ التحميل» للأبد
+  if(store.error)store.error(function(e){
+    if(!ready&&e&&(e.code===P.ErrorCode.SETUP||e.code===P.ErrorCode.STORE_BLOCKED)){setupErr=String(e.message||'').replace(/^Init failed - /,'').slice(0,80)||'SETUP';PW.paint()}
+  });
+  setTimeout(function(){if(!ready){slow=true;PW.paint()}},12000);
+  store.initialize([GP]).then(function(errs){ready=true;setupErr=null;syncFailed=!!(errs&&errs.length);sync();PW.paint()});
 }
 document.addEventListener('deviceready',initStore,false);
 if(C())setTimeout(initStore,0);
@@ -318,8 +324,10 @@ PW.paint=function(){
   var list=ps.length?ps.map(function(x,i){
     var price='<bdi>'+esc(x.price)+'</bdi> / '+(x.per==='y'?'سنة':'شهر');
     return '<button class="pw-plan'+(i===PW.sel?' on':'')+'" data-pi="'+i+'"><span><b>'+(x.per==='y'?'سنوي':'شهري')+'</b><small>'+(x.trial?period(x.trial)+' مجاناً ثم ':'')+price+'</small></span>'+(x.save>0?'<em>وفّر <bdi>'+x.save+'%</bdi></em>':'')+'</button>'}).join('')
-    :'<div class="pro-note">'+(!C()?'الاشتراك متاح عند تثبيت التطبيق من Google Play.':!ready?'جارٍ تحميل الأسعار من Google Play…':'الأسعار غير متاحة الآن. تحقق من اتصالك وحاول لاحقاً.')+'</div>';
-  var cta=on?'أنت مشترك بالفعل':busy?'جارٍ التنفيذ…':!p?'غير متاح الآن':p.trial?'ابدأ '+period(p.trial)+' مجاناً':'اشترك الآن';
+    :'<div class="pro-note">'+(!C()?'الاشتراك متاح عند تثبيت التطبيق من Google Play.':
+      !ready&&(setupErr||slow)?'الشراء من Google Play غير متاح على هذا الجهاز الآن. غالباً بلد حسابك في Google Play لا يدعم الشراء داخل التطبيقات (مثل السودان)، أو أن متجر Play يحتاج تحديثاً. كل المحتوى المجاني متاح لك كما هو.'+(setupErr?'<small dir="ltr" style="display:block;opacity:.6;margin-top:6px">'+esc(setupErr)+'</small>':''):
+      !ready?'جارٍ تحميل الأسعار من Google Play…':'الاشتراك غير متاح لحساب Google Play هذا أو في بلدك الآن. تحقق من اتصالك وحاول لاحقاً.')+'</div>';
+  var cta=on?'أنت مشترك بالفعل':busy?'جارٍ التنفيذ…':!p?((!ready&&(setupErr||slow))?'غير متاح في بلد حسابك':'غير متاح الآن'):p.trial?'ابدأ '+period(p.trial)+' مجاناً':'اشترك الآن';
   PW.node.innerHTML='<div class="pw-box"><button class="pw-x" data-pw="close" aria-label="إغلاق"><i class="fa-solid fa-xmark"></i></button>'+
     '<div class="pw-head"><i class="fa-solid fa-crown"></i><h2>كود نايل برو</h2><p>'+esc(REASON[PW.why]||REASON.pro)+'</p></div>'+
     perks().map(function(k){return '<div class="pw-perk"><i class="fa-solid '+k[0]+'"></i><span><b>'+k[1]+'</b><small>'+k[2]+'</small></span></div>'}).join('')+
