@@ -7,6 +7,16 @@ var GRACE=7*864e5, DAY=864e5;
 var FREE_SAMPLE=1001;          // تحدي مقابلات مجاني للتجربة قبل الدفع
 var UNLOCK_AFTER=3;            // الحل النموذجي: بعد الحل أو بعد 3 محاولات فاشلة
 var INTERVIEW_MS=30*60*1000;
+/* سجل تشخيص الدفع: آخر رسائل مكتبة الشراء، يظهر في شاشة الاشتراك تحت «تفاصيل للدعم» عند تعذّر التحميل */
+var DIAG=[],T0=Date.now(),diagOpen=false;
+function dlog(s){DIAG.push(((Date.now()-T0)/1000).toFixed(1)+'s '+String(s).slice(0,240));if(DIAG.length>80)DIAG.shift()}
+['log','info','warn','error','debug'].forEach(function(k){var o=console[k];if(!o)return;console[k]=function(){
+  try{var m=Array.prototype.map.call(arguments,function(a){if(typeof a==='string')return a;try{return JSON.stringify(a)}catch(e){return String(a)}}).join(' ');
+    if(/CdvPurchase|GooglePlay|Adapters|Bridge|billing|purchase/i.test(m))dlog(k.charAt(0)+' '+m)}catch(e){}
+  return o.apply(console,arguments)}});
+window.addEventListener('error',function(e){dlog('ERR '+(e&&e.message))});
+dlog('pro.js loaded; cordova='+!!window.cordova+' CdvPurchase='+!!window.CdvPurchase);
+document.addEventListener('deviceready',function(){dlog('deviceready; CdvPurchase='+!!window.CdvPurchase)},false);
 
 function load(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -247,7 +257,8 @@ function sync(){
   setOwned(o);
 }
 function initStore(){
-  var P=C();if(!P||!P.store||store)return;
+  var P=C();dlog('initStore: P='+!!P+' store='+!!(P&&P.store)+' already='+!!store);if(!P||!P.store||store)return;
+  try{P.store.verbosity=P.LogLevel.DEBUG}catch(e){}
   store=P.store;var GP=P.Platform.GOOGLE_PLAY;
   store.register([{id:SUB,type:P.ProductType.PAID_SUBSCRIPTION,platform:GP}]);
   store.when()
@@ -258,10 +269,11 @@ function initStore(){
   // إذا فشل تجهيز الدفع (مثلاً بلد الحساب لا يدعم الشراء من Google Play) تبقى المكتبة تعيد المحاولة
   // ولا تنتهي initialize، فنعرض السبب بدل «جارٍ التحميل» للأبد
   if(store.error)store.error(function(e){
+    dlog('store.error '+(e&&e.code)+' '+(e&&e.message));
     if(!ready&&e&&(e.code===P.ErrorCode.SETUP||e.code===P.ErrorCode.STORE_BLOCKED)){setupErr=String(e.message||'').replace(/^Init failed - /,'').slice(0,80)||'SETUP';PW.paint()}
   });
   setTimeout(function(){if(!ready){slow=true;PW.paint()}},12000);
-  store.initialize([GP]).then(function(errs){ready=true;setupErr=null;syncFailed=!!(errs&&errs.length);sync();PW.paint()});
+  store.initialize([GP]).then(function(errs){dlog('initialize resolved '+JSON.stringify(errs||[]).slice(0,200));ready=true;setupErr=null;syncFailed=!!(errs&&errs.length);sync();PW.paint()});
 }
 document.addEventListener('deviceready',initStore,false);
 if(C())setTimeout(initStore,0);
@@ -334,7 +346,7 @@ PW.paint=function(){
     '<div class="pro-note">يبقى مجاناً للجميع: كل التحديات الأساسية، والدروس، والتلميحات، والملعب الحر، والدوري، وإتمام المسار.</div>'+
     list+'<button class="gbtn pro-wide" data-pw="buy"'+(on||busy||!p?' disabled':'')+'>'+cta+'</button>'+
     '<div class="pw-links"><button data-pw="restore">استعادة المشتريات</button>'+(on?'<button data-pw="manage">إدارة الاشتراك</button>':'')+'</div>'+
-    '<p class="pw-legal">'+(p?'يتجدد الاشتراك تلقائياً بنفس السعر حتى تلغيه من Google Play ← الاشتراكات. ألغِ قبل موعد التجديد بـ24 ساعة على الأقل. '+(p.trial?'لن تُحاسَب إن ألغيت قبل نهاية الفترة المجانية. ':''):'')+'تحديات برو لا تمنح XP حتى يبقى الدوري عادلاً.</p></div>';
+    ((!ready&&(setupErr||slow))?'<div class="pw-links"><button data-pw="diag">'+(diagOpen?'إخفاء التفاصيل':'تفاصيل للدعم')+'</button></div>'+(diagOpen?'<pre dir="ltr" style="text-align:left;white-space:pre-wrap;word-break:break-all;font-size:10px;line-height:1.35;max-height:320px;overflow:auto;background:rgba(0,0,0,.35);padding:8px;border-radius:8px">'+esc(DIAG.join('\n'))+'</pre>':''):'')+'<p class="pw-legal">'+(p?'يتجدد الاشتراك تلقائياً بنفس السعر حتى تلغيه من Google Play ← الاشتراكات. ألغِ قبل موعد التجديد بـ24 ساعة على الأقل. '+(p.trial?'لن تُحاسَب إن ألغيت قبل نهاية الفترة المجانية. ':''):'')+'تحديات برو لا تمنح XP حتى يبقى الدوري عادلاً.</p></div>';
 };
 function paywall(why){
   if(!PW.node){
@@ -342,7 +354,7 @@ function paywall(why){
     PW.node.addEventListener('click',function(e){
       var pl=e.target.closest('[data-pi]');if(pl){PW.sel=+pl.dataset.pi;return PW.paint()}
       var a=e.target.closest('[data-pw]');if(!a)return;
-      ({close:PW.close,buy:function(){buy(plans()[PW.sel])},restore:restore,manage:manage})[a.dataset.pw]();
+      ({close:PW.close,buy:function(){buy(plans()[PW.sel])},restore:restore,manage:manage,diag:function(){diagOpen=!diagOpen;PW.paint()}})[a.dataset.pw]();
     });
   }
   PW.why=why;PW.open=true;PW.node.style.display='flex';PW.paint();
